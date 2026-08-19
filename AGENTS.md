@@ -1,21 +1,30 @@
-# ReLauncherEx launcher-sdk — development conventions
+# ReLauncherEx launcher-core — development conventions
 
-Rules for humans and agents working in `launcher-sdk/` (a git repository). This is the SDK: what a
-plugin author references. It NEVER depends on the app (`launcher/`). Not a mono-repo — the app lives
-in the sibling `launcher/` repository.
+Rules for humans and agents working in `launcher-core/` (a git repository). **This is the core of
+the plugin platform** — the frozen ABI, the contract packages, and the conformance host. It is the
+meat-and-bones foundation both the launcher app and third-party plugins build against. NOT an "SDK"
+in the vendor sense. It NEVER depends on the app (`launcher/`). Not a mono-repo — the app lives in
+the sibling `launcher/` repository.
 
 ## Contents
 
-`Re.Abi` (frozen ABI), `Re.Contracts.Commands`, `Re.Contracts.Games`, `Re.Testing` (autonomous
-conformance stub-host on Re.Abi contracts — no Re.Host dependency). Plugin authors take exactly
-these; the app's `Re.Host`/`Re.Surface`/`Re.Cli` live next door and reference this SDK by nupkg in
-publish, project-ref in development.
+- `Re.Abi` — frozen, game-agnostic mechanism API (ids, lifecycle, extension points, commands,
+  store, jobs, events, trust, secrets).
+- `Re.Contracts.Commands` — declarative command-layer types (CommandDeclaration, attributes,
+  ICompletionSource).
+- `Re.Contracts.Games` — GameDefinition + `re.games/definitions` point.
+- `Re.Testing` — autonomous conformance stub-host on Re.Abi contracts (no Re.Host dependency):
+  in-memory services + a TestHost that drives plugins through configure→resolve→activate. What a
+  plugin author uses to test a plugin.
+
+The app's `Re.Host`/`Re.Cli.UiKit`/`Re.Cli`/`Re.Cli.App` live next door in `launcher/` and consume
+this core — by nupkg on publish, by project-ref in development.
 
 ## Build and test
 
 - `dotnet build` — must be 0 warning / 0 error (TreatWarningsAsErrors).
 - `dotnet test` — no regressions; approval tests must not turn red without an ABI change.
-- Working directory for commands: `/home/hoshi/Projects/ReLauncherEx/launcher-sdk/`.
+- Working directory for commands: `/home/hoshi/Projects/ReLauncherEx/launcher-core/`.
 
 ## Git: semantic commits
 
