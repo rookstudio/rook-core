@@ -64,14 +64,26 @@ public sealed record CommandDeclaration(
     IReadOnlyList<ParamDeclaration> Params);
 
 /// <summary>A completion autosuggest request. The host fills it from the command's declaration,
-/// its already-bound sibling values and the per-command completer config, then asks the provider.</summary>
+/// what was typed for the parameter's declared siblings, and the per-command completer config, then
+/// asks the provider.</summary>
+/// <param name="Prefix">The partial value being completed; empty when the cursor sits where a value
+/// has not been started.</param>
+/// <param name="SiblingValues">What the siblings this parameter declared as dependencies hold,
+/// keyed by wire name. Text as it was typed, not a converted value: the line is half-written, so a
+/// conversion could fail, and completion has no channel to report a failure through — a source that
+/// wants a number parses it and decides for itself. A declared dependency nothing was typed for is
+/// present and null, which is how "declared but not given" stays distinguishable from "never a
+/// dependency". Nothing the parameter did not declare appears here.</param>
+/// <param name="Config">The per-command completer configuration from
+/// <c>[Completer(Config = …)]</c>, or <see langword="null"/> when the command gave none.</param>
 public sealed record CompletionRequest(
     string Prefix,
     IReadOnlyDictionary<string, object?> SiblingValues,
     object? Config);
 
-/// <summary>A completion provider for a single parameter. Resolved from the plug-in's container;
-/// it may read sibling parameter values (by wire name) to filter its suggestions.</summary>
+/// <summary>A completion provider for a single parameter. Resolved from the plug-in's container; it
+/// may read the sibling values it declared as dependencies (by wire name) to filter its
+/// suggestions, remembering that those arrive as typed text and not as bound values.</summary>
 public interface ICompletionSource
 {
     /// <summary>Returns the completions matching <paramref name="request"/>.</summary>
