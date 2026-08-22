@@ -59,8 +59,8 @@ Rules:
   compile without the other).
 - Do not accumulate uncommitted working debris; either commit or leave it alone.
 - Clean history; no "wip", "fix test", "oops" — decide and commit once.
-- Main branch `main`. Feature/slice work on short kebab-case branches (`feat/cli-dispatcher`),
-  merged to `main` after green gates.
+- Main branch `master`. Feature/slice work on short kebab-case branches (`feat/cli-dispatcher`),
+  merged to `master` after green gates.
 
 ## Hard boundaries
 
