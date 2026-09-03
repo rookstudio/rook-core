@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageDescription>Re.Kernel.Contracts — the convergence-mechanics contract: the capability handle that gates every external effect, the step envelope that declares what an effect touches, the typed question that is contributed code's only channel to a human, the attributable diagnostic, and the operation identity that outlives a process. Carrier types only — zero implementation. Sibling to Re.Abi, which carries the meeting mechanics.</PackageDescription>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Re.Abi\Re.Abi.csproj" />
+  </ItemGroup>
+</Project>
