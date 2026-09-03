@@ -9,6 +9,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\shared\ApiLock.cs" Link="ApiLock.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Re.Abi\Re.Abi.csproj" />
   </ItemGroup>
   <ItemGroup>
