@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageDescription>Re.Vocab.Core — the verb vocabulary: the thin set of aspects an ecosystem opts into (launchable, reconcilable, snapshotable, presentable, enumerable) plus the extension points that carry them. Cross-game reach comes from these verbs, never from a shared noun: a plugin written against an aspect serves every conformer, including games that did not exist when it was written.</PackageDescription>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Re.Abi\Re.Abi.csproj" />
+    <ProjectReference Include="..\Re.Kernel.Contracts\Re.Kernel.Contracts.csproj" />
+  </ItemGroup>
+</Project>

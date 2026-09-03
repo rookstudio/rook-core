@@ -3,6 +3,7 @@
     <Project Path="src/Re.Abi/Re.Abi.csproj" />
     <Project Path="src/Re.Contracts.Commands/Re.Contracts.Commands.csproj" />
     <Project Path="src/Re.Kernel.Contracts/Re.Kernel.Contracts.csproj" />
+    <Project Path="src/Re.Vocab.Core/Re.Vocab.Core.csproj" />
     <Project Path="src/Re.Contracts.Games/Re.Contracts.Games.csproj" />
     <Project Path="src/Re.Testing/Re.Testing.csproj" />
   </Folder>

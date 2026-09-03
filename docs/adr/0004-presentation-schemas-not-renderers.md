@@ -1,6 +1,6 @@
 # ADR 0004 — Contributed code contributes a schema; surfaces render
 
-Status: accepted · Scope: platform-wide · Implementation: deferred to the vocabulary slice
+Status: accepted and **implemented** · Scope: platform-wide
 
 ## Context
 
@@ -24,7 +24,20 @@ displayed by one surface is not portable, and portability is the whole product.
 
 ## Enforcement
 
-The decision is recorded as a red fact, not as prose:
-`launcher/tests/Re.Host.Tests/KernelInvariants.cs → Inv08b_ContributedCodeReferencesNoSurfaceAssembly`,
-skipped until `Re.Vocab.Presentable` exists, at which point it moves to `Re.Cli.Tests` and turns
-green by asserting that the sample references no surface assembly.
+Green, and enforced by a **reference-list** test — the only kind of surface-agnosticism claim that
+cannot be argued with:
+`launcher/tests/Re.Cli.Tests/ContributedCodeIsSurfaceAgnosticTests.cs`. It checks the sample plugin
+and, transitively, every plugin-facing assembly, so a surface cannot be reached through the
+vocabulary either.
+
+## How it landed
+
+`IPresentableResult` in `Re.Vocab.Core`: a command result returns labelled fields, and the surface
+draws them. `Re.Sample.Mods` dropped its `RendererRegistry` registration together with its
+references to `Re.Cli.UiKit` and Spectre, and its output is unchanged — the CLI draws the same
+labelled card from the description. The old renderer path still works for existing code but is
+marked as binding a plugin to one surface.
+
+Output quality did not pay for portability, which was the main risk of this decision: a boolean is
+still presented in the ecosystem's own words (`enabled`, not `True`), because the ecosystem chooses
+the words rather than the renderer inferring them.
