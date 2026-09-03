@@ -1,0 +1,191 @@
+using System.Reflection;
+using System.Text.Json;
+using FluentAssertions;
+using PublicApiGenerator;
+using Re.Abi;
+using Re.ApiLocks;
+
+namespace Re.Kernel.Contracts.ApprovalTests;
+
+/// <summary>Locks the public API of the Re.Kernel.Contracts package: approval baseline, a type
+/// budget of its own, the same domain-word grep the ABI is held to, the carrier rule expressed
+/// mechanically, and the serializability invariant (these types cross a process boundary to reach a
+/// sandboxed executor, so they must survive JSON).</summary>
+public class PublicApiTests
+{
+    private const string RegenerateEnvVar = "UPDATE_API_APPROVALS";
+    private const string ApprovedFileName = "Re.Kernel.Contracts.txt";
+    private const string AllowlistFileName = "domain-allowlist.txt";
+    private const string AssemblyUnderTest = "Re.Kernel.Contracts";
+
+    // Budget of its own, separate from Re.Abi's 45. Re.Abi carries the mechanics of MEETING
+    // (lifecycle, points, events, store) and is frozen at 39. This package carries the mechanics of
+    // CONVERGENCE (capability, step, question, diagnostic, operation). The split is by lifetime:
+    // an activation hands out long-lived services, a capability is handed out per step. Headroom is
+    // deliberate and small — a carrier that cannot name the invariant it makes enforceable does not
+    // get a slot.
+    private const int TypeBudget = 15;
+
+    // An enum in a carrier package is a frozen taxonomy. Anything that grows over the life of the
+    // platform — effect families, diagnostic classes, kinds of right — must be data instead, which
+    // is why Effect.Kind and Diagnostic.Code are strings. Three members is the ceiling: past that,
+    // it is a taxonomy pretending to be a type.
+    private const int EnumMemberCeiling = 3;
+
+    [Fact]
+    public void AssemblyPublicApiIsStable()
+    {
+        var assembly = Assembly.Load(new AssemblyName(AssemblyUnderTest));
+        var api = assembly.GeneratePublicApi();
+
+        if (Environment.GetEnvironmentVariable(RegenerateEnvVar) == "1")
+        {
+            var projectDir = FindProjectDir();
+            Directory.CreateDirectory(Path.Combine(projectDir, "ApprovedApi"));
+            File.WriteAllText(Path.Combine(projectDir, "ApprovedApi", ApprovedFileName), api);
+            return;
+        }
+
+        var approvedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi", ApprovedFileName);
+        if (!File.Exists(approvedPath))
+        {
+            var receivedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi",
+                $"{Path.GetFileNameWithoutExtension(ApprovedFileName)}.received.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(receivedPath)!);
+            File.WriteAllText(receivedPath, api);
+            Assert.Fail(
+                $"No approved API file '{ApprovedFileName}'. Generated '{Path.GetFullPath(receivedPath)}'. " +
+                $"Review it, commit it as ApprovedApi/{ApprovedFileName}, or rerun with {RegenerateEnvVar}=1.");
+        }
+
+        File.ReadAllText(approvedPath).Should().Be(api);
+    }
+
+    [Fact]
+    public void PublicTypeBudgetIsRespected()
+    {
+        var exported = Assembly.Load(new AssemblyName(AssemblyUnderTest)).GetExportedTypes()
+            .Where(t => !t.IsNested)
+            .ToArray();
+
+        ApiLock.FitsBudget(exported.Length, TypeBudget).Should().BeTrue(
+            $"{exported.Length} top-level public types; budget is {TypeBudget}. " +
+            "Name the invariant a new carrier makes enforceable, or drop it.");
+    }
+
+    [Fact]
+    public void PublicApiIsDomainAgnostic()
+    {
+        var assembly = Assembly.Load(new AssemblyName(AssemblyUnderTest));
+        var violations = ApiLock.FindDomainViolations(
+            ApiLock.CollectIdentifiers(assembly), ApiLock.ReadAllowlist(AllowlistFileName));
+
+        violations.Should().BeEmpty(
+            $"{AssemblyUnderTest} public API contains domain word(s): {string.Join(", ", violations)}. " +
+            "The convergence layer must stay domain-agnostic; such concepts belong in a vocabulary.");
+    }
+
+    [Fact]
+    public void EnumsStayClosed()
+    {
+        var oversized = Assembly.Load(new AssemblyName(AssemblyUnderTest)).GetExportedTypes()
+            .Where(t => t.IsEnum)
+            .Select(t => (Name: t.Name, Count: Enum.GetNames(t).Length))
+            .Where(e => e.Count > EnumMemberCeiling)
+            .ToArray();
+
+        oversized.Should().BeEmpty(
+            "an enum past " + EnumMemberCeiling + " members is a growing taxonomy, and a taxonomy " +
+            "belongs in data, not in a frozen carrier: " +
+            string.Join(", ", oversized.Select(e => $"{e.Name} ({e.Count})")));
+    }
+
+    [Fact]
+    public void StepEnvelopeSurvivesTheWire()
+    {
+        // A step reaches a sandboxed executor in another process. If it cannot round-trip, the
+        // out-of-process default is a fiction.
+        var step = new StepEnvelope(
+            new StepId("step-7"),
+            new[]
+            {
+                new Effect("fs", "opaque://area/one", Write: true),
+                new Effect("net", "opaque://host/two", Write: false),
+            },
+            Reversibility.Compensable,
+            Interruptible: true,
+            new Payload("acme/step.fetch@1", new byte[] { 1, 2, 3, 250 }));
+
+        var roundTrip = JsonSerializer.Deserialize<StepEnvelope>(JsonSerializer.Serialize(step))!;
+
+        roundTrip.Id.Should().Be(step.Id);
+        roundTrip.Effects.Should().BeEquivalentTo(step.Effects);
+        roundTrip.Reversibility.Should().Be(step.Reversibility);
+        roundTrip.Interruptible.Should().Be(step.Interruptible);
+        roundTrip.Body.SchemaId.Should().Be(step.Body.SchemaId);
+        roundTrip.Body.Bytes.ToArray().Should().Equal(step.Body.Bytes.ToArray());
+    }
+
+    [Fact]
+    public void QuestionSurvivesTheWire()
+    {
+        var question = new Question(
+            new QuestionId("q-1"), new Payload("acme/consent@1", new byte[] { 9 }), Blocking: true);
+
+        var roundTrip = JsonSerializer.Deserialize<Question>(JsonSerializer.Serialize(question))!;
+
+        roundTrip.Id.Should().Be(question.Id);
+        roundTrip.Blocking.Should().Be(question.Blocking);
+        roundTrip.Body.Bytes.ToArray().Should().Equal(question.Body.Bytes.ToArray());
+    }
+
+    [Fact]
+    public void DiagnosticSurvivesTheWire()
+    {
+        var diagnostic = new Diagnostic(
+            "capacity.exhausted", new EntityRef("opaque.kind", "id-3"), new PluginId("acme.pkg"),
+            "journal://42");
+
+        var roundTrip = JsonSerializer.Deserialize<Diagnostic>(JsonSerializer.Serialize(diagnostic))!;
+
+        roundTrip.Should().Be(diagnostic);
+    }
+
+    // ---- Negative tests: each lock must be provably able to turn red. ----
+
+    [Fact]
+    public void BudgetProbe_SixteenTypes_IsRejected() =>
+        ApiLock.FitsBudget(16, TypeBudget).Should().BeFalse();
+
+    [Fact]
+    public void DomainProbe_IsCaught()
+    {
+        string[][] probes =
+        {
+            new[] { "StepEnvelope.LaunchArgs" }, // launch
+            new[] { "InstanceRef" },             // instance
+            new[] { "Diagnostic.GameCode" },     // game
+        };
+
+        foreach (var probe in probes)
+            ApiLock.FindDomainViolations(probe, Array.Empty<string>())
+                .Should().NotBeEmpty($"probe '{string.Join(", ", probe)}' must trip the domain lock");
+    }
+
+    [Fact]
+    public void DeadAllowlistEntry_IsRejected()
+    {
+        Action check = () => ApiLock.FindDomainViolations(
+            new[] { "IFoo" }, new[] { "Anything.ThatIsNotThere" });
+        check.Should().Throw<InvalidOperationException>();
+    }
+
+    private static string FindProjectDir()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null &&
+               !File.Exists(Path.Combine(dir.FullName, "Re.Kernel.Contracts.ApprovalTests.csproj")))
+            dir = dir.Parent;
+        return dir!.FullName;
+    }
+}

@@ -1,0 +1,7 @@
+# Legitimate domain-shaped identifiers in the Re.Kernel.Contracts surface. Each token must match a
+# real public type-or-member identifier; a token matching nothing fails the test (dead entries are
+# forbidden). Matched verbatim, qualified — e.g. SomeType.SomeMember.
+#
+# EMPTY ON PURPOSE. The convergence contracts needed no exception: no carrier in this package has a
+# legitimate reason to carry a domain word. If an entry ever appears here, it must come with the
+# reason in a trailing comment, and its arrival is itself a signal to re-read the carrier rule.

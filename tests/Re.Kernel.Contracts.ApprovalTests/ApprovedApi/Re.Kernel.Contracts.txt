@@ -1,0 +1,68 @@
+[assembly: System.Reflection.AssemblyMetadata("RepositoryUrl", "https://github.com/ReLauncherMC/ReLauncherEx")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETCoreApp,Version=v10.0", FrameworkDisplayName=".NET 10.0")]
+namespace Re.Kernel.Contracts
+{
+    public sealed class Diagnostic : System.IEquatable<Re.Kernel.Contracts.Diagnostic>
+    {
+        public Diagnostic(string Code, Re.Abi.EntityRef? Subject, Re.Abi.PluginId? Source, string? JournalRef) { }
+        public string Code { get; init; }
+        public string? JournalRef { get; init; }
+        public Re.Abi.PluginId? Source { get; init; }
+        public Re.Abi.EntityRef? Subject { get; init; }
+    }
+    public readonly struct Effect : System.IEquatable<Re.Kernel.Contracts.Effect>
+    {
+        public Effect(string Kind, string Target, bool Write) { }
+        public string Kind { get; init; }
+        public string Target { get; init; }
+        public bool Write { get; init; }
+    }
+    public interface ICapability : System.IDisposable
+    {
+        System.Collections.Generic.IReadOnlyList<Re.Kernel.Contracts.Effect> Effects { get; }
+        bool IsRevoked { get; }
+        Re.Kernel.Contracts.ICapability Attenuate(System.Collections.Generic.IReadOnlyList<Re.Kernel.Contracts.Effect> subset);
+    }
+    public readonly struct OperationId : System.IEquatable<Re.Kernel.Contracts.OperationId>
+    {
+        public OperationId(string Value) { }
+        public string Value { get; init; }
+    }
+    public readonly struct Payload : System.IEquatable<Re.Kernel.Contracts.Payload>
+    {
+        public Payload(string SchemaId, System.ReadOnlyMemory<byte> Bytes) { }
+        public System.ReadOnlyMemory<byte> Bytes { get; init; }
+        public string SchemaId { get; init; }
+    }
+    public sealed class Question : System.IEquatable<Re.Kernel.Contracts.Question>
+    {
+        public Question(Re.Kernel.Contracts.QuestionId Id, Re.Kernel.Contracts.Payload Body, bool Blocking) { }
+        public bool Blocking { get; init; }
+        public Re.Kernel.Contracts.Payload Body { get; init; }
+        public Re.Kernel.Contracts.QuestionId Id { get; init; }
+    }
+    public readonly struct QuestionId : System.IEquatable<Re.Kernel.Contracts.QuestionId>
+    {
+        public QuestionId(string Value) { }
+        public string Value { get; init; }
+    }
+    public enum Reversibility
+    {
+        Compensable = 0,
+        Irreversible = 1,
+    }
+    public sealed class StepEnvelope : System.IEquatable<Re.Kernel.Contracts.StepEnvelope>
+    {
+        public StepEnvelope(Re.Kernel.Contracts.StepId Id, System.Collections.Generic.IReadOnlyList<Re.Kernel.Contracts.Effect> Effects, Re.Kernel.Contracts.Reversibility Reversibility, bool Interruptible, Re.Kernel.Contracts.Payload Body) { }
+        public Re.Kernel.Contracts.Payload Body { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Re.Kernel.Contracts.Effect> Effects { get; init; }
+        public Re.Kernel.Contracts.StepId Id { get; init; }
+        public bool Interruptible { get; init; }
+        public Re.Kernel.Contracts.Reversibility Reversibility { get; init; }
+    }
+    public readonly struct StepId : System.IEquatable<Re.Kernel.Contracts.StepId>
+    {
+        public StepId(string Value) { }
+        public string Value { get; init; }
+    }
+}
