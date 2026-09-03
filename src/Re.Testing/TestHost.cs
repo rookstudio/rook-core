@@ -17,6 +17,21 @@ public sealed class TestHostBuilder
     private readonly InMemoryEvents _events = new();
     private readonly InMemoryJobs _jobs = new();
     private readonly InMemorySecretVault _secrets = new();
+    private readonly Dictionary<PluginId, HashSet<PermissionId>> _granted = new();
+
+    /// <summary>Grants a permission for this run. Nothing is granted by default: a conformance stub
+    /// that says yes to everything teaches a plugin author that the question is decoration, and the
+    /// refusal is then met for the first time on a user's machine.</summary>
+    /// <param name="id">The plugin to grant to.</param>
+    /// <param name="permission">The permission to grant.</param>
+    /// <returns>This builder, for chaining.</returns>
+    public TestHostBuilder Grant(PluginId id, PermissionId permission)
+    {
+        if (!_granted.TryGetValue(id, out var set))
+            _granted[id] = set = new HashSet<PermissionId>();
+        set.Add(permission);
+        return this;
+    }
 
     /// <summary>Registers a plugin under an explicit id with a trust tier.</summary>
     public TestHostBuilder AddPlugin(PluginId id, IPlugin plugin, TrustLevel trust)
@@ -27,7 +42,7 @@ public sealed class TestHostBuilder
 
     /// <summary>Builds and activates the registered plugins, returning the live test host.</summary>
     public async Task<TestHost> BuildAsync(CancellationToken ct = default)
-        => await new TestHost(_plugins, _store, _events, _jobs, _secrets).BuildAsync(ct);
+        => await new TestHost(_plugins, _store, _events, _jobs, _secrets, _granted).BuildAsync(ct);
 }
 
 /// <summary>An activated host for assertions. Everything a plugin could observe is reachable
@@ -45,6 +60,10 @@ public sealed class TestHost
     private readonly Dictionary<PluginId, PluginState> _states = new();
     private readonly Dictionary<PluginId, ServiceProvider> _containers = new();
     private readonly List<ResolvedPoint> _resolved = new();
+
+    // Permissions a test chose to grant. Empty by default, because a plugin author must SEE the
+    // refusal in their own test run rather than meet it for the first time on a user's machine.
+    private readonly Dictionary<PluginId, HashSet<PermissionId>> _granted;
     private readonly InMemoryStore _store;
     private readonly InMemoryEvents _events;
     private readonly InMemoryJobs _jobs;
@@ -52,8 +71,10 @@ public sealed class TestHost
     private (PluginId Id, string Message)? _failed;
 
     internal TestHost(List<(PluginId Id, IPlugin Plugin, TrustLevel Trust)> source,
-        InMemoryStore store, InMemoryEvents events, InMemoryJobs jobs, InMemorySecretVault secrets)
+        InMemoryStore store, InMemoryEvents events, InMemoryJobs jobs, InMemorySecretVault secrets,
+        Dictionary<PluginId, HashSet<PermissionId>>? granted = null)
     {
+        _granted = granted ?? new Dictionary<PluginId, HashSet<PermissionId>>();
         _source = source;
         _store = store;
         _events = events;
@@ -140,7 +161,8 @@ public sealed class TestHost
         foreach (var (id, plugin, trust) in _source)
         {
             var ctx = new StubActivationContext(id, trust, _containers[id], _store, _events,
-                _jobs, _secrets, _resolved);
+                _jobs, _secrets, _resolved,
+                _granted.TryGetValue(id, out var grants) ? grants : new HashSet<PermissionId>());
             try
             {
                 await plugin.ActivateAsync(ctx, ct);
@@ -314,11 +336,13 @@ internal sealed class StubActivationContext : IActivationContext
     private readonly InMemoryEvents _events;
     private readonly InMemoryJobs _jobs;
     private readonly InMemorySecretVault _secrets;
+    private readonly HashSet<PermissionId> _granted;
 
     internal StubActivationContext(PluginId id, TrustLevel trust, ServiceProvider container,
         InMemoryStore store, InMemoryEvents events, InMemoryJobs jobs, InMemorySecretVault secrets,
-        List<TestHost.ResolvedPoint> points)
+        List<TestHost.ResolvedPoint> points, HashSet<PermissionId> granted)
     {
+        _granted = granted;
         Id = id;
         Trust = trust;
         Services = container;
@@ -362,7 +386,9 @@ internal sealed class StubActivationContext : IActivationContext
         return new RevokeDisposable(point.Contributions, entry);
     }
 
-    public bool HasPermission(PermissionId permission) => true; // advisory in v1; stub grants all
+    // Denied unless granted, matching the real host: a conformance stub that grants everything would
+    // let a plugin pass its tests and then fail in front of a user.
+    public bool HasPermission(PermissionId permission) => _granted.Contains(permission);
 
     public IReadOnlyList<ContributionStatus> Diagnostics => _additional;
 
