@@ -180,3 +180,30 @@ public interface IPresentableResult
     /// <returns>Labelled values.</returns>
     IReadOnlyList<ResultField> Describe();
 }
+
+/// <summary>One step an ecosystem wants applied, paired with what it promises the world will look
+/// like afterwards. The promise is not decoration: without it a step cannot be post-checked, cannot be
+/// skipped when already satisfied, and cannot be adopted after a crash — so an ecosystem that declines
+/// to promise gets no idempotence and no recovery, and the platform says so rather than pretending.</summary>
+/// <param name="Step">The step envelope, its payload opaque to the platform.</param>
+/// <param name="Expected">Promised fingerprints, keyed by effect target.</param>
+public sealed record PlannedStep(
+    StepEnvelope Step,
+    IReadOnlyDictionary<string, string> Expected);
+
+/// <summary>The <see cref="Aspects.Reconcilable"/> verb: an ecosystem states what it wants as steps,
+/// and the platform decides when, in what order and whether at all.
+///
+/// <para>The ecosystem does not act. It describes — which is the whole reason dry-run, resumption,
+/// rollback and idempotence exist at all: none of them is possible over a script, and all of them
+/// come free over a declaration.</para></summary>
+public interface IReconcilable
+{
+    /// <summary>Describes the steps that would bring <paramref name="subject"/> to its desired state.
+    /// Called before anything is applied, and called again on a retry — so it must be a pure function
+    /// of the desired state, not of how far a previous attempt got.</summary>
+    /// <param name="subject">The subject to converge.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The steps and their promises, in dependency order.</returns>
+    Task<IReadOnlyList<PlannedStep>> PlanAsync(EntityRef subject, CancellationToken ct);
+}
