@@ -10,6 +10,11 @@ the sibling `launcher/` repository.
 
 - `Re.Abi` — frozen, game-agnostic mechanism API (ids, lifecycle, extension points, commands,
   store, jobs, events, trust, secrets).
+- `Re.Kernel.Contracts` — frozen convergence-mechanics carriers: the capability handle that gates
+  every external effect, the step envelope that declares what an effect touches, the typed question
+  that is contributed code's only channel to a human, the attributable diagnostic, the operation
+  identity that outlives a process. Sibling to `Re.Abi`, split by **lifetime**: an activation hands
+  out long-lived services, a capability is handed out per step (ADR 0001).
 - `Re.Contracts.Commands` — declarative command-layer types (CommandDeclaration, attributes,
   ICompletionSource).
 - `Re.Contracts.Games` — GameDefinition + `re.games/definitions` point.
@@ -65,7 +70,17 @@ Rules:
 ## Hard boundaries
 
 - **`Re.Abi` public surface is locked by checks** (approval + budget ≤45 + domain-grep). No public
-  API change without a deliberate decision; dispatcher/internals are internal Re.Host API.
+  API change without a deliberate decision; dispatcher/internals are internal Re.Host API. It is
+  **finished at 39 types** — new mechanism goes into a sibling package, not in here.
+- **`Re.Kernel.Contracts` is locked the same way**, plus two rules of its own: budget ≤15, and
+  **no public enum past three members** — an enum that grows is a taxonomy pretending to be a type,
+  and a taxonomy belongs in a schema. Both locks share one implementation (`tests/shared/ApiLock.cs`)
+  so neither package can drift from the rule.
+- **The carrier rule** (ADR 0002) governs every frozen type: a public type is an envelope, a handle
+  or an identity — never a model with domain-empirical fields. To admit a TYPE, name the invariant
+  that becomes merely advisory without it; to admit a FIELD, name the kernel invariant that reads it.
+  Refusals are recorded too (ADR 0003): a budget with only admissions is a wish list with a number
+  on it.
 - **Contract packages**: interfaces/records/static points only, zero implementation (§12.3).
 - **`Re.Host` is invisible to plugins** (hard-lint §3). A plugin references only contract packages.
 - Wire-first: immutable positional records, no setters, CancellationToken in async.
