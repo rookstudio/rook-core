@@ -360,7 +360,8 @@ internal sealed class StubActivationContext : IActivationContext
     public IStore Store => _store;
     public IEvents Events => _events;
     public IJobs Jobs => _jobs;
-    public ISecretVault Secrets => _secrets;
+    // Scoped to this plugin, matching the app broker: a reference another plugin stored is refused.
+    public ISecretVault Secrets => new ScopedSecretVault(_secrets, Id);
     public IServiceProvider Services { get; }
     public CancellationToken Lifetime { get; } = CancellationToken.None;
 
