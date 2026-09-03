@@ -19,11 +19,11 @@ public class PublicApiTests
     private const string AssemblyUnderTest = "Re.Kernel.Contracts";
 
     // Budget of its own, separate from Re.Abi's 45. Re.Abi carries the mechanics of MEETING
-    // (lifecycle, points, events, store) and is frozen at 39. This package carries the mechanics of
-    // CONVERGENCE (capability, step, question, diagnostic, operation). The split is by lifetime:
-    // an activation hands out long-lived services, a capability is handed out per step. Headroom is
-    // deliberate and small — a carrier that cannot name the invariant it makes enforceable does not
-    // get a slot.
+    // (lifecycle, points, events, store) and is frozen at 42 of 45 counting nested public types.
+    // This package carries the mechanics of CONVERGENCE (capability, step, question, diagnostic,
+    // operation). The split is by lifetime: an activation hands out long-lived services, a
+    // capability is handed out per step. Headroom is deliberate and small — a carrier that cannot
+    // name the invariant it makes enforceable does not get a slot.
     private const int TypeBudget = 15;
 
     // An enum in a carrier package is a frozen taxonomy. Anything that grows over the life of the
@@ -64,12 +64,10 @@ public class PublicApiTests
     [Fact]
     public void PublicTypeBudgetIsRespected()
     {
-        var exported = Assembly.Load(new AssemblyName(AssemblyUnderTest)).GetExportedTypes()
-            .Where(t => !t.IsNested)
-            .ToArray();
+        var exported = Assembly.Load(new AssemblyName(AssemblyUnderTest)).GetExportedTypes();
 
-        ApiLock.FitsBudget(exported.Length, TypeBudget).Should().BeTrue(
-            $"{exported.Length} top-level public types; budget is {TypeBudget}. " +
+        ApiLock.FitsBudget(exported, TypeBudget).Should().BeTrue(
+            $"{exported.Length} public types (top-level and nested); budget is {TypeBudget}. " +
             "Name the invariant a new carrier makes enforceable, or drop it.");
     }
 
@@ -155,7 +153,9 @@ public class PublicApiTests
 
     [Fact]
     public void BudgetProbe_SixteenTypes_IsRejected() =>
-        ApiLock.FitsBudget(16, TypeBudget).Should().BeFalse();
+        ApiLock.FitsBudget(Enumerable.Repeat(typeof(object), 16), TypeBudget).Should().BeFalse(
+            "the probe runs the same count-and-compare pipeline as the real check, so a broken " +
+            "filter or an empty type list turns it red");
 
     [Fact]
     public void DomainProbe_IsCaught()

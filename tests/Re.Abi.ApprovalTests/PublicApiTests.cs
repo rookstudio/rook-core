@@ -50,12 +50,10 @@ public class PublicApiTests
     [Fact]
     public void PublicTypeBudgetIsRespected()
     {
-        var exported = Assembly.Load(new AssemblyName("Re.Abi")).GetExportedTypes()
-            .Where(t => t.IsNested == false)
-            .ToArray();
+        var exported = Assembly.Load(new AssemblyName("Re.Abi")).GetExportedTypes();
 
-        FitsBudget(exported.Length).Should().BeTrue(
-            $"{exported.Length} top-level public types; budget is {TypeBudget}. " +
+        FitsBudget(exported).Should().BeTrue(
+            $"{exported.Length} public types (top-level and nested); budget is {TypeBudget}. " +
             "Reduce types before widening the limit.");
     }
 
@@ -99,7 +97,10 @@ public class PublicApiTests
     }
 
     [Fact]
-    public void BudgetProbe_FortySixTypes_IsRejected() => FitsBudget(46).Should().BeFalse();
+    public void BudgetProbe_FortySixTypes_IsRejected() =>
+        FitsBudget(Enumerable.Repeat(typeof(object), 46)).Should().BeFalse(
+            "the probe runs the same count-and-compare pipeline as the real check, so a broken " +
+            "filter or an empty type list turns it red");
 
     [Fact]
     public void DeadAllowlistEntry_IsRejected()
@@ -112,7 +113,8 @@ public class PublicApiTests
     // ---- Thin wrappers over the shared lock, so the locks above and the negative tests
     // exercise the same logic as every other contract package. ----
 
-    internal static bool FitsBudget(int topLevelCount) => ApiLock.FitsBudget(topLevelCount, TypeBudget);
+    internal static bool FitsBudget(IEnumerable<Type> publicTypes) =>
+        ApiLock.FitsBudget(publicTypes, TypeBudget);
 
     internal static IReadOnlyList<string> FindDomainViolations(
         IEnumerable<string> identifiers, IReadOnlyList<string> allowlistTokens) =>

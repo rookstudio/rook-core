@@ -40,7 +40,9 @@ Ten of fifteen slots used.
 
 The rule is checked, not merely stated (`tests/Re.Kernel.Contracts.ApprovalTests`):
 
-* budget of 15, with a negative probe proving the check can turn red;
+* budget of 15 counting every public type including nested, with a negative probe that runs the
+  same count-and-compare pipeline as the real check (a probe that evaluates `16 <= 15` on its own
+  proves nothing about the counting);
 * the same domain-word grep `Re.Abi` is held to, over an allowlist that is **empty on purpose**;
 * `EnumsStayClosed` — no public enum past three members, because an enum that grows is a taxonomy
   pretending to be a type. This is the check that kept `Diagnostic.Code` a string;

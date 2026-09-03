@@ -24,9 +24,13 @@ internal static class ApiLock
         "terraria",
     };
 
-    /// <summary>Whether <paramref name="topLevelCount"/> top-level public types fit
-    /// <paramref name="budget"/>.</summary>
-    internal static bool FitsBudget(int topLevelCount, int budget) => topLevelCount <= budget;
+    /// <summary>Whether an assembly's public types fit <paramref name="budget"/>. Nested public types
+    /// count: a type a plugin can name is public API wherever it is declared, so nesting a carrier
+    /// inside another type is not a way around the budget. This is the whole check — the budget tests
+    /// and their negative probes call it, so a probe exercises the real pipeline rather than the
+    /// comparison `16 &lt;= 15`, which proves nothing about the counting.</summary>
+    internal static bool FitsBudget(IEnumerable<Type> publicTypes, int budget) =>
+        publicTypes.Count() <= budget;
 
     /// <summary>Finds identifiers containing a domain word, excluding allowlisted ones. Throws when
     /// an allowlist token matches no real identifier: a dead entry means the API changed or the

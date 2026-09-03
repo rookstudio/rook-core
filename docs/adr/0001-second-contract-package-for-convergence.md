@@ -1,6 +1,13 @@
 # ADR 0001 — A second contract package for the convergence mechanics
 
-Status: accepted · Scope: `Re.Kernel.Contracts`
+Status: accepted (amended 2026-09-03: the type budgets count nested public types) ·
+Scope: `Re.Kernel.Contracts`
+
+> **Amendment.** The budget checks originally counted top-level public types only, which made a
+> nested public type free against the budget — `Re.Abi` had 39 top-level plus 3 public nested
+> variants of `HookResult<T>` (`Continue`/`Replace`/`Veto`). A type a plugin can name is public API
+> wherever it is declared, so the budgets now count every exported type: `Re.Abi` stands at 42 of
+> 45, `Re.Kernel.Contracts` at 10 of 15. No type was added or removed by this amendment.
 
 ## Context
 
