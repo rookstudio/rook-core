@@ -2,8 +2,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Re.Abi;
 
-/// <summary>A command. <c>TIn</c>/<c>TOut</c> are serializable records; the host generates the CLI
-/// surface from them.</summary>
+/// <summary>A command: the unit of invocable behavior a plugin registers. <c>TIn</c>/<c>TOut</c> are
+/// serializable records, so a command is reachable from any surface and across a process boundary.
+/// The command surface itself is derived from declarations in the command contract package, never
+/// from this interface directly.</summary>
 public interface ICommand<TIn, TOut>
 {
     /// <summary>Handles <paramref name="input"/> and returns the result.</summary>
