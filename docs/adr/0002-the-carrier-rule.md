@@ -1,6 +1,6 @@
 # ADR 0002 — The carrier rule, and the ten types it admitted
 
-Status: accepted · Scope: `Re.Kernel.Contracts`
+Status: accepted (amended 2026-09-04: the out-of-process executor does not exist yet) · Scope: `Re.Kernel.Contracts`
 
 ## Context
 
@@ -48,6 +48,22 @@ The rule is checked, not merely stated (`tests/Re.Kernel.Contracts.ApprovalTests
   pretending to be a type. This is the check that kept `Diagnostic.Code` a string;
 * wire round-trip for every carrier, because a step reaches a sandboxed executor in another process
   and a carrier that cannot survive JSON makes the out-of-process default a fiction.
+
+## Amendment, 2026-09-04 — the wire locks are anticipatory
+
+The round-trip bullet above justifies itself with "a step reaches a sandboxed executor in another
+process". **No such executor exists.** Nothing in either repository spawns one; the only
+`Process.Start` in the kernel is the reflink probe, and every step runs in-process today.
+
+The locks stay, for the reason they were written: a carrier that cannot survive serialization would
+have to be redesigned *after* it froze, and that is the expensive order. What changes is the claim
+around them — they defend a boundary that is planned, not one that is in place, and a reader must not
+infer an out-of-process default from a green suite. The bullet's own wording ("makes the out-of-process
+default a fiction") reads today as a description of the code rather than of a risk; that is the part
+this note corrects.
+
+Closing condition: when a step first crosses a process boundary, this note is replaced by the commit
+that did it.
 
 ## Consequences
 
