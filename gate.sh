@@ -17,6 +17,19 @@ EXPECTED_SKIPS=0
 fail() { printf '\n\033[31mGATE FAILED\033[0m — %s\n' "$1" >&2; exit 1; }
 step() { printf '\n\033[1m» %s\033[0m\n' "$1"; }
 
+step 'english-only content'
+# A rule about prose is the easiest rule to forget, so it is mechanical: no Cyrillic in a tracked
+# file. Other non-ASCII is deliberate and stays — this script prints » and the docs quote §7.1.
+if git rev-parse --git-dir >/dev/null 2>&1; then
+    if offenders=$(git ls-files -z | xargs -0 grep -lP '[\x{0400}-\x{04FF}]' 2>/dev/null) &&
+       [ -n "$offenders" ]; then
+        fail "Cyrillic in tracked files (repository content is English):
+$offenders"
+    fi
+else
+    printf '  not a git repository — content check skipped\n'
+fi
+
 step 'build (warnings are errors)'
 dotnet build --nologo || fail 'build'
 
