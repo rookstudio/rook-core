@@ -18,6 +18,10 @@ the sibling `launcher/` repository.
 - `Re.Contracts.Commands` — declarative command-layer types (CommandDeclaration, attributes,
   ICompletionSource).
 - `Re.Contracts.Games` — GameDefinition + `re.games/definitions` point.
+- `Re.Vocab.Core` — the verb vocabulary: aspects an ecosystem may claim (launchable, snapshotable,
+  presentable, enumerable, contains, reconcilable), the subject-kind declaration, and the promise and
+  caveat types a claim is qualified with. Not locked by a budget on purpose — the vocabulary grows by
+  publishing a package, never by editing a frozen enum (ADR 0005).
 - `Re.Testing` — autonomous conformance stub-host on Re.Abi contracts (no Re.Host dependency):
   in-memory services + a TestHost that drives plugins through configure→resolve→activate. What a
   plugin author uses to test a plugin.
@@ -27,6 +31,10 @@ this core — by nupkg on publish, by project-ref in development.
 
 ## Build and test
 
+- `./gate.sh` — the single authority on whether this repository is green: build with warnings as
+  errors, both suites, and the skip count against its recorded baseline in both directions. Run it
+  before every commit that touches code; the app's gate runs it first and will not go green over a red
+  SDK.
 - `dotnet build` — must be 0 warning / 0 error (TreatWarningsAsErrors).
 - `dotnet test` — no regressions; approval tests must not turn red without an ABI change.
 - Working directory for commands: `/home/hoshi/Projects/ReLauncherEx/launcher-core/`.
@@ -85,8 +93,16 @@ Rules:
 - **`Re.Host` is invisible to plugins** (hard-lint §3). A plugin references only contract packages.
 - Wire-first: immutable positional records, no setters, CancellationToken in async.
 
-## Workmap
+## Project docs
 
-Progress tracked in `docs/workmap/` — see `docs/workmap/WORKMAP.md`. Each slice/plan updates the
-map: what is done, what is in progress, what is blocked and why. The map anchors the next session;
-it is a reference, not a showcase.
+- `docs/canon.md` — the operative canon: the frozen surfaces with their budgets and locks, the carrier
+  rule and the domain-word rule, the ADR index, and dated amendments where reality moved past a
+  decision.
+- `docs/adr/` — one ADR per decision, including the refusals. An ADR is never rewritten; it gets a
+  dated amendment note.
+
+The slice narrative is the git history, not a file. What survives a slice is a canon amendment, an
+ADR, or a test.
+
+**Repository content is English.** Docs, comments, commit messages, test names: no Cyrillic anywhere
+in a tracked file.
