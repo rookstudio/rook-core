@@ -34,3 +34,9 @@ Thumbs.db
 Desktop.ini
 *.log
 core
+
+# --- CI / tooling ---
+# The gate writes its test log to a mktemp file, nothing lands here; keep the
+# common strays out anyway.
+*.received.txt
+/.vs/

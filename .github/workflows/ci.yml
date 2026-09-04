@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # The gate is the single authority on green: build with warnings as errors, both
+      # suites, the skip count against its recorded baseline, and the English-only content
+      # check. CI runs exactly it and nothing of its own — a divergence between local and
+      # CI green is a gate bug, not a build difference.
+      - run: ./gate.sh
+
+      - name: Verify the gate can fail
+        run: |
+          set -euo pipefail
+          # A gate that cannot turn red is a gate nobody should trust. Re-run with a baseline
+          # the real suite cannot satisfy; the exit code must be non-zero.
+          sed 's/^EXPECTED_SKIPS=0$/EXPECTED_SKIPS=99/' gate.sh > /tmp/probe-gate.sh
+          chmod +x /tmp/probe-gate.sh
+          if /tmp/probe-gate.sh; then
+            echo "probe: the gate stayed green with an impossible baseline" >&2
+            exit 1
+          fi
