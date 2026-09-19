@@ -4,8 +4,7 @@ using Re.Abi;
 
 namespace Re.Testing;
 
-/// <summary>In-memory <see cref="IEvents"/>. A handler exception is isolated and logged — it never
-/// propagates to the publisher.</summary>
+/// <summary>In-memory <see cref="IEvents"/>; a handler exception is isolated and logged, never propagated to the publisher.</summary>
 public sealed class InMemoryEvents : IEvents
 {
     private readonly List<Subscription> _subscriptions = new();

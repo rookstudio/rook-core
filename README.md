@@ -14,15 +14,15 @@ consumes these packages by nupkg on publish and by project reference in developm
 
 | Package | Kind | Purpose |
 |---|---|---|
-| `Re.Abi` | frozen | Game-agnostic mechanism API: ids, lifecycle, extension points, commands, store, jobs, events, trust, secrets. Locked at a budget of 45 public types. |
-| `Re.Kernel.Contracts` | frozen | Convergence-mechanics carriers: capability, step envelope, question, diagnostic, operation identity. Budget 15, closed enums, wire round-trip. |
+| `Re.Abi` | frozen | Game-agnostic mechanism API: ids, lifecycle, extension points, commands, store, jobs, events, trust, secrets. |
+| `Re.Kernel.Contracts` | frozen | Convergence-mechanics carriers: capability, step envelope, question, diagnostic, operation identity. Closed enums, wire round-trip. |
 | `Re.Contracts.Commands` | contract | Declarative command-layer types: `CommandDeclaration`, attributes, `ICompletionSource`. |
 | `Re.Contracts.Games` | contract | `GameDefinition` and the `re.games/definitions` extension point. |
 | `Re.Vocab.Core` | vocabulary | The verb vocabulary: aspects a game ecosystem may claim, subject kinds, promise/caveat types. Grows by publishing packages, never by editing a frozen enum. |
 | `Re.Testing` | bench | The conformance stub-host on `Re.Abi` contracts: in-memory services plus a `TestHost` driving plugins through configure → resolve → activate. |
 
-Frozen surfaces are locked by approval tests against recorded API files, type budgets, and a
-domain-word grep; the locks, their budgets, and the rules behind them are the
+Frozen surfaces are locked by approval tests against recorded API files and a domain-word grep;
+the locks and the rules behind them are the
 [canon](docs/canon.md), with the decisions behind them in [docs/adr/](docs/adr).
 
 ## Build and test

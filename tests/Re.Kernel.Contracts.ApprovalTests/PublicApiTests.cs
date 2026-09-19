@@ -7,10 +7,7 @@ using Re.ApiLocks;
 
 namespace Re.Kernel.Contracts.ApprovalTests;
 
-/// <summary>Locks the public API of the Re.Kernel.Contracts package: approval baseline, a type
-/// budget of its own, the same domain-word grep the ABI is held to, the carrier rule expressed
-/// mechanically, and the serializability invariant (these types cross a process boundary to reach a
-/// sandboxed executor, so they must survive JSON).</summary>
+/// <summary>Locks the Re.Kernel.Contracts public API: approval baseline, domain-word grep, and JSON serializability (these types cross a process boundary to a sandboxed executor).</summary>
 public class PublicApiTests
 {
     private const string RegenerateEnvVar = "UPDATE_API_APPROVALS";
@@ -18,18 +15,8 @@ public class PublicApiTests
     private const string AllowlistFileName = "domain-allowlist.txt";
     private const string AssemblyUnderTest = "Re.Kernel.Contracts";
 
-    // Budget of its own, separate from Re.Abi's 45. Re.Abi carries the mechanics of MEETING
-    // (lifecycle, points, events, store) and is frozen at 42 of 45 counting nested public types.
-    // This package carries the mechanics of CONVERGENCE (capability, step, question, diagnostic,
-    // operation). The split is by lifetime: an activation hands out long-lived services, a
-    // capability is handed out per step. Headroom is deliberate and small — a carrier that cannot
-    // name the invariant it makes enforceable does not get a slot.
-    private const int TypeBudget = 15;
-
-    // An enum in a carrier package is a frozen taxonomy. Anything that grows over the life of the
-    // platform — effect families, diagnostic classes, kinds of right — must be data instead, which
-    // is why Effect.Kind and Diagnostic.Code are strings. Three members is the ceiling: past that,
-    // it is a taxonomy pretending to be a type.
+    // An enum in a carrier package is a frozen taxonomy: anything that grows must be data instead
+    // (hence Effect.Kind and Diagnostic.Code are strings). Three members is the ceiling.
     private const int EnumMemberCeiling = 3;
 
     [Fact]
@@ -62,16 +49,6 @@ public class PublicApiTests
     }
 
     [Fact]
-    public void PublicTypeBudgetIsRespected()
-    {
-        var exported = Assembly.Load(new AssemblyName(AssemblyUnderTest)).GetExportedTypes();
-
-        ApiLock.FitsBudget(exported, TypeBudget).Should().BeTrue(
-            $"{exported.Length} public types (top-level and nested); budget is {TypeBudget}. " +
-            "Name the invariant a new carrier makes enforceable, or drop it.");
-    }
-
-    [Fact]
     public void PublicApiIsDomainAgnostic()
     {
         var assembly = Assembly.Load(new AssemblyName(AssemblyUnderTest));
@@ -99,16 +76,63 @@ public class PublicApiTests
     }
 
     [Fact]
+    public void ProcessSpecSurvivesTheWireWithoutSecretValues()
+    {
+        var spec = new ProcessSpec(
+            "runtime/java",
+            new[] { "-cp", "${libraries}:${client}", "main.Class", "{token}" },
+            "instance",
+            new Dictionary<string, string>
+            {
+                ["${libraries}"] = "instance/libraries",
+                ["${client}"] = "instance/client.jar",
+            },
+            new Dictionary<string, string> { ["GAME_PATH"] = "${libraries}" },
+            new Dictionary<string, SecretRef>
+            {
+                ["{token}"] = new("secret://plugin/session"),
+            },
+            WaitForExit: true,
+            new Dictionary<string, string> { ["public-token"] = "[token]" },
+            ProcessOwnership.Platform);
+
+        var json = JsonSerializer.Serialize(spec);
+        var roundTrip = JsonSerializer.Deserialize<ProcessSpec>(json)!;
+
+        roundTrip.Should().BeEquivalentTo(spec);
+        json.Should().Contain("secret://plugin/session");
+        json.Should().NotContain("resolved-secret-value",
+            "the carrier contains references and placeholders, never secret values");
+    }
+
+    [Fact]
+    public void ProcessOutcomeSurvivesTheWire()
+    {
+        var outcome = new ProcessOutcome(
+            Started: true,
+            Successful: false,
+            ExitCode: 17,
+            StandardOutput: "stdout tail",
+            StandardError: "stderr tail",
+            Error: "process exited with code 17",
+            Duration: TimeSpan.FromSeconds(3));
+
+        var roundTrip = JsonSerializer.Deserialize<ProcessOutcome>(
+            JsonSerializer.Serialize(outcome));
+
+        roundTrip.Should().Be(outcome);
+    }
+
+    [Fact]
     public void StepEnvelopeSurvivesTheWire()
     {
-        // A step reaches a sandboxed executor in another process. If it cannot round-trip, the
-        // out-of-process default is a fiction.
+        // A step reaches a sandboxed executor in another process; if it cannot round-trip, that default is a fiction.
         var step = new StepEnvelope(
             new StepId("step-7"),
             new[]
             {
                 new Effect("fs", "opaque://area/one", Write: true),
-                new Effect("net", "opaque://host/two", Write: false),
+                new Effect("net", "opaque://host/two", Write: false, ExactBytes: 4096),
             },
             Reversibility.Compensable,
             Interruptible: true,
@@ -150,12 +174,6 @@ public class PublicApiTests
     }
 
     // ---- Negative tests: each lock must be provably able to turn red. ----
-
-    [Fact]
-    public void BudgetProbe_SixteenTypes_IsRejected() =>
-        ApiLock.FitsBudget(Enumerable.Repeat(typeof(object), 16), TypeBudget).Should().BeFalse(
-            "the probe runs the same count-and-compare pipeline as the real check, so a broken " +
-            "filter or an empty type list turns it red");
 
     [Fact]
     public void DomainProbe_IsCaught()

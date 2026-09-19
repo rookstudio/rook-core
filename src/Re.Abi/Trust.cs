@@ -1,6 +1,6 @@
 namespace Re.Abi;
 
-/// <summary>Trust tiers. <see cref="Trusted"/> means pinned first-party keys.</summary>
+/// <summary>Trust tiers.</summary>
 public enum TrustLevel
 {
     /// <summary>Not signed.</summary>
@@ -35,7 +35,6 @@ public enum ContributionVerdict
     Superseded
 }
 
-/// <summary>Diagnostic verdict for one contribution of one plugin. Basis for <c>rl plugins
-/// doctor</c> and graceful self-degradation.</summary>
+/// <summary>Diagnostic verdict for one contribution of one plugin; basis for <c>rl plugins doctor</c>.</summary>
 public sealed record ContributionStatus(
     ExtensionPointId Point, PluginId Source, ContributionVerdict Verdict, string? Reason);

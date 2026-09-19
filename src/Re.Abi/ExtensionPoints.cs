@@ -67,7 +67,6 @@ public interface IExtensionPoint<TContribution>
     /// <summary>Already filtered by trust and ordered by the point's policy.</summary>
     IReadOnlyList<Contribution<TContribution>> Contributions { get; }
 
-    /// <summary>For <see cref="Cardinality.One"/>. False if there are no contributions or an
-    /// unresolved conflict.</summary>
+    /// <summary>For <see cref="Cardinality.One"/>. False if empty or the conflict is unresolved.</summary>
     bool TryGetSingle(out Contribution<TContribution>? only);
 }

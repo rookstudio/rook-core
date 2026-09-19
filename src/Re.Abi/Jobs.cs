@@ -2,8 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Re.Abi;
 
-/// <summary>Background jobs. One progress model feeds spinners, <c>--json</c> and a future GUI;
-/// plugins never print.</summary>
+/// <summary>Background jobs; one progress model feeds all surfaces, and plugins never print.</summary>
 public interface IJobs
 {
     /// <summary>Runs <paramref name="work"/> as a tracked job titled <paramref name="title"/>.</summary>

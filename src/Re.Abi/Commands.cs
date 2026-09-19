@@ -2,10 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Re.Abi;
 
-/// <summary>A command: the unit of invocable behavior a plugin registers. <c>TIn</c>/<c>TOut</c> are
-/// serializable records, so a command is reachable from any surface and across a process boundary.
-/// The command surface itself is derived from declarations in the command contract package, never
-/// from this interface directly.</summary>
+/// <summary>The unit of invocable behavior a plugin registers; <c>TIn</c>/<c>TOut</c> must be serializable records, and the surface derives from the command contract package.</summary>
 public interface ICommand<TIn, TOut>
 {
     /// <summary>Handles <paramref name="input"/> and returns the result.</summary>
@@ -22,7 +19,7 @@ public sealed class CommandAttribute : Attribute
         Id = id;
     }
 
-    /// <summary>The command's stable id (e.g. <c>instance.create</c>).</summary>
+    /// <summary>The command's stable id.</summary>
     public string Id { get; }
 
     /// <summary>Human-readable one-liner for help surfaces.</summary>
@@ -76,6 +73,6 @@ public interface IPrompt
     /// <summary>Asks to pick one of <paramref name="options"/>; returns its index or null.</summary>
     Task<int?> SelectAsync(string label, IReadOnlyList<string> options, CancellationToken ct = default);
 
-    /// <summary>Shows read-only lines, e.g. a legal notice.</summary>
+    /// <summary>Shows read-only lines.</summary>
     Task ShowAsync(string title, IReadOnlyList<string> lines, CancellationToken ct = default);
 }

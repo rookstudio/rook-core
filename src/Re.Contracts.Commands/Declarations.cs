@@ -34,13 +34,11 @@ public enum WireType
     /// <summary>An enum value, transported as its member name string.</summary>
     Enum,
 
-    /// <summary>A domain id-type with a single public string constructor (e.g. PluginId, GameId).</summary>
+    /// <summary>A domain id-type with a single public string constructor (e.g. PluginId).</summary>
     Id,
 }
 
-/// <summary>The declarative shape of a single command parameter: what binds it, how it is typed
-/// on the wire, and — if it can be completed — which provider offers suggestions. Immutable and
-/// JSON-serializable: the whole command surface is data, not C# binding.</summary>
+/// <summary>The declarative, immutable, JSON-serializable shape of a single command parameter.</summary>
 public sealed record ParamDeclaration(
     string Name,
     ParamKind Kind,
@@ -54,26 +52,20 @@ public sealed record ParamDeclaration(
     string[]? Dependencies,
     string? IdTypeName);
 
-/// <summary>The declarative shape of a command, derived from its <c>TIn</c> record and attributes
-/// by the host's declaration builder (a future source-generator optimizes the same builder — never
-/// a second source of truth). Immutable and JSON-serializable.</summary>
+/// <summary>The declarative, immutable, JSON-serializable shape of a command, derived from its
+/// <c>TIn</c> record and attributes by the declaration builder.</summary>
 public sealed record CommandDeclaration(
     CommandId Id,
     string? Summary,
     Stability Stability,
     IReadOnlyList<ParamDeclaration> Params);
 
-/// <summary>A completion autosuggest request. The host fills it from the command's declaration,
-/// what was typed for the parameter's declared siblings, and the per-command completer config, then
-/// asks the provider.</summary>
-/// <param name="Prefix">The partial value being completed; empty when the cursor sits where a value
-/// has not been started.</param>
-/// <param name="SiblingValues">What the siblings this parameter declared as dependencies hold,
-/// keyed by wire name. Text as it was typed, not a converted value: the line is half-written, so a
-/// conversion could fail, and completion has no channel to report a failure through — a source that
-/// wants a number parses it and decides for itself. A declared dependency nothing was typed for is
-/// present and null, which is how "declared but not given" stays distinguishable from "never a
-/// dependency". Nothing the parameter did not declare appears here.</param>
+/// <summary>A completion autosuggest request the host fills from the declaration, bound sibling
+/// values and completer config, then hands to the provider.</summary>
+/// <param name="Prefix">The partial value being completed; empty when no value was started.</param>
+/// <param name="SiblingValues">Typed text — not bound values — of this parameter's declared
+/// dependencies, keyed by wire name; a declared dependency nothing was typed for is present and
+/// null, so "declared but not given" stays distinguishable from "never a dependency".</param>
 /// <param name="Config">The per-command completer configuration from
 /// <c>[Completer(Config = …)]</c>, or <see langword="null"/> when the command gave none.</param>
 public sealed record CompletionRequest(
@@ -81,9 +73,8 @@ public sealed record CompletionRequest(
     IReadOnlyDictionary<string, object?> SiblingValues,
     object? Config);
 
-/// <summary>A completion provider for a single parameter. Resolved from the plug-in's container; it
-/// may read the sibling values it declared as dependencies (by wire name) to filter its
-/// suggestions, remembering that those arrive as typed text and not as bound values.</summary>
+/// <summary>A completion provider for a single parameter; sibling values arrive as typed text,
+/// not bound values.</summary>
 public interface ICompletionSource
 {
     /// <summary>Returns the completions matching <paramref name="request"/>.</summary>

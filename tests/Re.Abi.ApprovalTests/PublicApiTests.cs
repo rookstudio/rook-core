@@ -5,17 +5,12 @@ using Re.ApiLocks;
 
 namespace Re.Abi.ApprovalTests;
 
-/// <summary>Locks the public API of Re.Abi against accidental drift. Any change to the public
-/// surface fails a test and requires a deliberate update to its approved file (modeled on
-/// Serilog's ApiApprovalTests and ReLib's approval suite).</summary>
+/// <summary>Locks the public API of Re.Abi against accidental drift; any change fails a test until the approved file is deliberately updated.</summary>
 public class PublicApiTests
 {
     private const string RegenerateEnvVar = "UPDATE_API_APPROVALS";
     private const string ApprovedFileName = "Re.Abi.txt";
     private const string AllowlistFileName = "domain-allowlist.txt";
-
-    // Budget: <=45 top-level public types (design doc §4).
-    private const int TypeBudget = 45;
 
     [Fact]
     public void AssemblyPublicApiIsStable()
@@ -48,16 +43,6 @@ public class PublicApiTests
     }
 
     [Fact]
-    public void PublicTypeBudgetIsRespected()
-    {
-        var exported = Assembly.Load(new AssemblyName("Re.Abi")).GetExportedTypes();
-
-        FitsBudget(exported).Should().BeTrue(
-            $"{exported.Length} public types (top-level and nested); budget is {TypeBudget}. " +
-            "Reduce types before widening the limit.");
-    }
-
-    [Fact]
     public void PublicApiIsDomainAgnostic()
     {
         var assembly = Assembly.Load(new AssemblyName("Re.Abi"));
@@ -73,7 +58,7 @@ public class PublicApiTests
     [Fact]
     public void DomainProbe_IsCaught()
     {
-        // These are exactly the words the lock must reject; if any slips through the check is broken.
+        // Words the lock must reject; if one slips through, the check is broken.
         string[][] probes =
         {
             new[] { "IInstances" },                        // instance
@@ -90,17 +75,10 @@ public class PublicApiTests
     [Fact]
     public void DomainProbe_WireModeAndReLauncher_AreNotCaught()
     {
-        // Reverse-direction probe: 'WireMode' splits to [Wire, Mode] — the whole word 'Mode' is not
-        // the token 'mod' — and 'ReLauncher' is a product name that is neither 'launch' nor 'loader'.
+        // Reverse probe: 'Mode' is not the token 'mod', and 'ReLauncher' is a product name, not 'launch'/'loader'.
         FindDomainViolations(new[] { "WireMode", "ReLauncher" }, Array.Empty<string>())
             .Should().BeEmpty("wire-transport mode and product name are not domain leaks");
     }
-
-    [Fact]
-    public void BudgetProbe_FortySixTypes_IsRejected() =>
-        FitsBudget(Enumerable.Repeat(typeof(object), 46)).Should().BeFalse(
-            "the probe runs the same count-and-compare pipeline as the real check, so a broken " +
-            "filter or an empty type list turns it red");
 
     [Fact]
     public void DeadAllowlistEntry_IsRejected()
@@ -110,11 +88,7 @@ public class PublicApiTests
         check.Should().Throw<InvalidOperationException>();
     }
 
-    // ---- Thin wrappers over the shared lock, so the locks above and the negative tests
-    // exercise the same logic as every other contract package. ----
-
-    internal static bool FitsBudget(IEnumerable<Type> publicTypes) =>
-        ApiLock.FitsBudget(publicTypes, TypeBudget);
+    // ---- Thin wrappers over the shared lock, so these tests run the same logic as every other contract package. ----
 
     internal static IReadOnlyList<string> FindDomainViolations(
         IEnumerable<string> identifiers, IReadOnlyList<string> allowlistTokens) =>

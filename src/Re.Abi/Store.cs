@@ -6,8 +6,7 @@ namespace Re.Abi;
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class ComponentAttribute : Attribute
 {
-    /// <summary>Declares a component with <paramref name="id"/> at schema version
-    /// <paramref name="version"/>.</summary>
+    /// <summary>Declares a component with <paramref name="id"/> at schema version <paramref name="version"/>.</summary>
     public ComponentAttribute(string id, int version)
     {
         Id = id;
@@ -24,8 +23,7 @@ public sealed class ComponentAttribute : Attribute
 /// <summary>The component store: typed entities addressed by <see cref="EntityRef"/>.</summary>
 public interface IStore
 {
-    /// <summary>Reads <typeparamref name="T"/> at <paramref name="entity"/>, or null if absent or
-    /// of a different type.</summary>
+    /// <summary>Reads <typeparamref name="T"/> at <paramref name="entity"/>, or null if absent or mistyped.</summary>
     Task<T?> GetAsync<T>(EntityRef entity, CancellationToken ct = default) where T : class;
 
     /// <summary>Stores <paramref name="value"/> at <paramref name="entity"/>.</summary>
@@ -38,11 +36,9 @@ public interface IStore
     IAsyncEnumerable<(EntityRef Entity, T Value)> QueryAsync<T>(CancellationToken ct = default) where T : class;
 }
 
-/// <summary>Describes a component's migration chain; the store refuses to load a component that
-/// is not migrated to the current version.</summary>
+/// <summary>Describes a migration chain; the store refuses to load a component not at the current version.</summary>
 public interface IComponentBuilder<TComponent> where TComponent : class
 {
-    /// <summary>Registers a migration raising version <paramref name="from"/> to
-    /// <paramref name="to"/>.</summary>
+    /// <summary>Registers a migration raising version <paramref name="from"/> to <paramref name="to"/>.</summary>
     IComponentBuilder<TComponent> Migrate(int from, int to, Func<JsonObject, JsonObject> migration);
 }

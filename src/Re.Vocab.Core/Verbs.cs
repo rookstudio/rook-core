@@ -1,22 +1,19 @@
+using System.Security.Cryptography;
 using Re.Abi;
 using Re.Kernel.Contracts;
 
 namespace Re.Vocab.Core;
 
-/// <summary>How honestly the platform can promise anything about a resource. Computed from what a
-/// realm and an owner actually allow, never declared by hope — so an empty cell is a property of the
-/// type rather than a quality of the implementation, and a surface can show it BEFORE a user commits.</summary>
+/// <summary>How honestly the platform can promise anything about a resource, computed from what a realm and an owner allow, never declared by hope.</summary>
 public enum Custody
 {
     /// <summary>The platform put it there and may change or remove it.</summary>
     Owned,
 
-    /// <summary>Someone else owns it; the platform may mutate a declared subtree through a custodian,
-    /// and only with a restore recipe recorded first.</summary>
+    /// <summary>Someone else owns it; the platform may mutate a declared subtree through a custodian, only with a restore recipe recorded first.</summary>
     Borrowed,
 
-    /// <summary>Someone else owns it and the platform may only read. Never deleted, never rewritten —
-    /// an install laid down by another tool is adopted, not annexed.</summary>
+    /// <summary>Someone else owns it and the platform may only read; never deleted or rewritten.</summary>
     Foreign
 }
 
@@ -26,8 +23,7 @@ public enum Verification
     /// <summary>Bytes can be fingerprinted and compared exactly. Rollback and deduplication are real.</summary>
     ByteExact,
 
-    /// <summary>Only a revision token is available (an ETag, a generation). Drift is detectable;
-    /// byte-level rollback is not.</summary>
+    /// <summary>Only a revision token is available (an ETag, a generation); drift is detectable, byte-level rollback is not.</summary>
     RevisionToken,
 
     /// <summary>Nothing can be verified. Every promise degrades to supervision and reporting.</summary>
@@ -35,10 +31,7 @@ public enum Verification
 }
 
 /// <summary>What the platform will and will not promise about one resource, derived from its custody
-/// and its verifiability. A surface that hides the false cells destroys the whole point of computing
-/// them, which is why this record is data and not a comment.</summary>
-/// <param name="Custody">Who owns the bytes.</param>
-/// <param name="Verification">How much can be checked.</param>
+/// and verifiability; a surface must show the false cells rather than hide them.</summary>
 public readonly record struct Promises(Custody Custody, Verification Verification)
 {
     /// <summary>Whether the platform can put the bytes back exactly as they were.</summary>
@@ -53,8 +46,7 @@ public readonly record struct Promises(Custody Custody, Verification Verificatio
     /// <summary>Whether bytes can be shared with another subject instead of copied.</summary>
     public bool Deduplicable => Verification is Verification.ByteExact;
 
-    /// <summary>Why a promise is missing, in words a surface can show verbatim. Empty when everything
-    /// this resource could promise, it does.</summary>
+    /// <summary>Why a promise is missing, in words a surface can show verbatim; null when everything this resource could promise, it does.</summary>
     public string? Caveat => (Custody, Verification) switch
     {
         (Custody.Foreign, _) =>
@@ -69,10 +61,7 @@ public readonly record struct Promises(Custody Custody, Verification Verificatio
     };
 }
 
-/// <summary>What an ecosystem answers when asked to snapshot a subject. Deliberately allows an honest
-/// partial answer: a game whose payload is foreign can capture its own overlay and SAY that the
-/// payload is not included, which is more useful than refusing and far more honest than implying a
-/// complete backup.</summary>
+/// <summary>What an ecosystem answers when asked to snapshot a subject; a partial answer with declared exclusions is legal and expected.</summary>
 /// <param name="Targets">Opaque targets the snapshot covers.</param>
 /// <param name="Promises">What can be promised about restoring it.</param>
 /// <param name="Excluded">Targets deliberately left out, each with the reason a human should see.</param>
@@ -81,68 +70,61 @@ public sealed record SnapshotPlan(
     Promises Promises,
     IReadOnlyList<(string Target, string Reason)> Excluded);
 
-/// <summary>The <see cref="Aspects.Snapshotable"/> verb. A third-party backup plugin binds to THIS and
-/// serves every conforming ecosystem, including ones published after it was written — without ever
-/// naming a game.</summary>
+/// <summary>The <see cref="Aspects.Snapshotable"/> verb; a plugin bound here serves every conforming ecosystem, including later ones.</summary>
 public interface ISnapshotable
 {
-    /// <summary>Describes what a snapshot of <paramref name="subject"/> would cover, without taking
-    /// one. A surface shows this, including the exclusions, before anything is captured.</summary>
-    /// <param name="subject">The subject to describe.</param>
-    /// <param name="ct">Cancellation.</param>
-    /// <returns>What would be captured, and what would not.</returns>
+    /// <summary>Describes what a snapshot of <paramref name="subject"/> would cover, without taking one; a surface shows the exclusions before anything is captured.</summary>
     Task<SnapshotPlan> DescribeAsync(EntityRef subject, CancellationToken ct);
 }
+
+/// <summary>Surface-supplied inputs for one launch. Values remain opaque to the platform; the
+/// selected ecosystem validates and interprets them.</summary>
+/// <param name="Identity">An optional identity selected for this launch.</param>
+/// <param name="ExecutableTarget">An optional exact executable selected for this launch.</param>
+public sealed record LaunchRequest(string? Identity, string? ExecutableTarget = null);
 
 /// <summary>The <see cref="Aspects.Launchable"/> verb.</summary>
 public interface ILaunchable
 {
-    /// <summary>Describes how to start <paramref name="subject"/>.</summary>
-    /// <param name="subject">What to start.</param>
-    /// <param name="ct">Cancellation.</param>
-    /// <returns>The launch description, including who will own the process.</returns>
-    Task<LaunchDescription> DescribeAsync(EntityRef subject, CancellationToken ct);
+    /// <summary>Describes how to start <paramref name="subject"/> for the supplied selections,
+    /// including who will own the process.</summary>
+    Task<LaunchDescription> DescribeAsync(
+        EntityRef subject,
+        LaunchRequest request,
+        CancellationToken ct);
+
+    /// <summary>Runs the ecosystem's launch pipeline through the platform's process boundary. The
+    /// ecosystem decides how to assemble the invocation; only the supplied starter can create it.
+    /// <paramref name="approved"/> is the description whose exact effects were approved.</summary>
+    Task<ProcessOutcome> StartAsync(
+        EntityRef subject,
+        LaunchRequest request,
+        LaunchDescription approved,
+        IProcessStarter starter,
+        CancellationToken ct);
 }
 
-/// <summary>Who ends up owning a started process, which decides how much the platform can honestly
-/// report about it.</summary>
-public enum ProcessOwnership
-{
-    /// <summary>The platform started it and supervises it: exit code, logs, crash capture.</summary>
-    Platform,
-
-    /// <summary>Control was handed to a foreign owner (a store client, a DRM runtime). It starts, but
-    /// telemetry is approximate and the platform says so rather than inventing precision.</summary>
-    Handoff,
-
-    /// <summary>Deliberately detached: it outlives the platform and is not supervised.</summary>
-    Detached
-}
-
-/// <summary>How to start a subject. Arguments carry secret REFERENCES, never secret values: a
-/// reference is resolved at the moment of launch and never appears in a dry-run, a plan, a log or an
-/// exported manifest.</summary>
+/// <summary>How to start a subject; arguments carry secret references, never values — a reference is resolved at launch and never appears in a dry-run, plan, log or exported manifest.</summary>
 /// <param name="Executable">Opaque target of the thing to run.</param>
-/// <param name="Arguments">Argument templates. A <c>SecretRef</c> appears here as a placeholder the
-/// kernel substitutes at launch, which is what keeps a token out of every diagnostic surface.</param>
+/// <param name="Arguments">Argument templates; a <c>SecretRef</c> appears as a placeholder the kernel substitutes at launch, keeping tokens out of every diagnostic surface.</param>
+/// <param name="WorkingArea">Opaque filesystem target used as the working directory.</param>
+/// <param name="Areas">Filesystem targets keyed by the placeholders the process request will use.</param>
 /// <param name="Secrets">The secret references this launch needs, by placeholder name.</param>
 /// <param name="Ownership">Who will own the process.</param>
 /// <param name="Caveat">What the platform cannot promise about this launch, shown verbatim.</param>
 public sealed record LaunchDescription(
     string Executable,
     IReadOnlyList<string> Arguments,
+    string WorkingArea,
+    IReadOnlyDictionary<string, string> Areas,
     IReadOnlyDictionary<string, SecretRef> Secrets,
     ProcessOwnership Ownership,
     string? Caveat);
 
-/// <summary>The <see cref="Aspects.Presentable"/> verb: settings as data, so one schema drives a GUI
-/// form and a CLI flag set alike (ADR 0004).</summary>
+/// <summary>The <see cref="Aspects.Presentable"/> verb: settings as data, so one schema drives a GUI form and a CLI flag set alike (ADR 0004).</summary>
 public interface IPresentable
 {
-    /// <summary>Describes the settings of <paramref name="subject"/> as fields.</summary>
-    /// <param name="subject">The subject to describe.</param>
-    /// <param name="ct">Cancellation.</param>
-    /// <returns>Its fields, in display order.</returns>
+    /// <summary>Describes the settings of <paramref name="subject"/> as fields, in display order.</summary>
     Task<IReadOnlyList<SettingField>> DescribeAsync(EntityRef subject, CancellationToken ct);
 }
 
@@ -152,8 +134,7 @@ public interface IPresentable
 /// <param name="Label">Localization key or literal for a human.</param>
 /// <param name="Default">Default as text, or null when there is none.</param>
 /// <param name="Choices">Allowed values for an enum field.</param>
-/// <param name="ReadOnly">Whether a surface must show it without offering to change it — the honest
-/// way to display something owned by someone else.</param>
+/// <param name="ReadOnly">Whether a surface must show it without offering to change it.</param>
 public sealed record SettingField(
     string Name,
     string Type,
@@ -164,46 +145,63 @@ public sealed record SettingField(
 
 /// <summary>One labelled value in a presented result.</summary>
 /// <param name="Label">Localization key or literal for a human.</param>
-/// <param name="Value">The value as text, or null for "not set", which a surface shows as such.</param>
+/// <param name="Value">The value as text, or null for "not set".</param>
 public readonly record struct ResultField(string Label, string? Value);
 
-/// <summary>A command result that describes how to present itself — as DATA. A surface turns the
-/// fields into a table, a form, or JSON; the result never draws.
-///
-/// <para>This is what replaced plugins registering renderers (ADR 0004). A plugin that draws is bound
-/// to one surface, and the moment it is, a feature can exist in a GUI and nowhere else — which
-/// invariant 8 forbids. Describing instead of drawing costs a plugin author a few lines and buys
-/// every surface at once, including ones that do not exist yet.</para></summary>
+/// <summary>A command result that describes how to present itself as data; a surface renders the fields and the result never draws (ADR 0004, invariant 8).</summary>
 public interface IPresentableResult
 {
     /// <summary>The fields to show, in display order.</summary>
-    /// <returns>Labelled values.</returns>
     IReadOnlyList<ResultField> Describe();
 }
 
-/// <summary>One step an ecosystem wants applied, paired with what it promises the world will look
-/// like afterwards. The promise is not decoration: without it a step cannot be post-checked, cannot be
-/// skipped when already satisfied, and cannot be adopted after a crash — so an ecosystem that declines
-/// to promise gets no idempotence and no recovery, and the platform says so rather than pretending.</summary>
+/// <summary>A command result that says whether what was asked for actually happened; a surface turns that one bit into the process exit code, so a script can branch on it.</summary>
+/// <remarks>
+/// <para>Deliberately separate from <see cref="IPresentableResult"/>: a result can be worth drawing
+/// without being able to fail (a listing), and a result can report failure without drawing itself
+/// (a machine-readable run). A result implementing neither is a success, which is what every
+/// read-only command is, so nothing has to opt in to being fine.</para>
+/// <para>It carries no message. What went wrong is already in the result's own fields, and a second
+/// place to say it is a second place for the two to disagree.</para>
+/// </remarks>
+public interface ICommandOutcome
+{
+    /// <summary>Whether the command achieved what it was asked to achieve. A refusal the caller can
+    /// act on - a consent gate that was not opened - is not a failure; something that ran and did
+    /// not work is.</summary>
+    bool Succeeded { get; }
+}
+
+/// <summary>One step an ecosystem wants applied, paired with the fingerprints it promises afterwards; without a promise a step gets no post-check, no skip-when-satisfied and no adoption after a crash.</summary>
 /// <param name="Step">The step envelope, its payload opaque to the platform.</param>
 /// <param name="Expected">Promised fingerprints, keyed by effect target.</param>
 public sealed record PlannedStep(
     StepEnvelope Step,
     IReadOnlyDictionary<string, string> Expected);
 
-/// <summary>The <see cref="Aspects.Reconcilable"/> verb: an ecosystem states what it wants as steps,
-/// and the platform decides when, in what order and whether at all.
-///
-/// <para>The ecosystem does not act. It describes — which is the whole reason dry-run, resumption,
-/// rollback and idempotence exist at all: none of them is possible over a script, and all of them
-/// come free over a declaration.</para></summary>
+/// <summary>How a promise is spelled: <c>algorithm:hex</c>, lower case. A promise computed from
+/// bytes in hand and one copied out of a publisher's manifest are then the same kind of token, and
+/// the post-check comparing them is a string comparison over a self-describing address. Every
+/// ecosystem spelling this itself is how a platform ends up comparing two things that were never
+/// comparable and calling the difference corruption.</summary>
+public static class Promise
+{
+    /// <summary>The promise for content the planner already holds.</summary>
+    /// <param name="content">The exact bytes the step will place.</param>
+    public static string Of(ReadOnlySpan<byte> content) =>
+        Published("sha256", Convert.ToHexStringLower(SHA256.HashData(content)));
+
+    /// <summary>The promise for content a publisher already named, so a plan can be verified
+    /// against the digest its source published rather than one the platform invented.</summary>
+    /// <param name="algorithm">The publisher's hash name, e.g. <c>sha1</c>.</param>
+    /// <param name="hex">The published digest, in any case.</param>
+    public static string Published(string algorithm, string hex) =>
+        $"{algorithm.ToLowerInvariant()}:{hex.ToLowerInvariant()}";
+}
+
+/// <summary>The <see cref="Aspects.Reconcilable"/> verb: an ecosystem states what it wants as steps; the platform decides when, in what order and whether at all.</summary>
 public interface IReconcilable
 {
-    /// <summary>Describes the steps that would bring <paramref name="subject"/> to its desired state.
-    /// Called before anything is applied, and called again on a retry — so it must be a pure function
-    /// of the desired state, not of how far a previous attempt got.</summary>
-    /// <param name="subject">The subject to converge.</param>
-    /// <param name="ct">Cancellation.</param>
-    /// <returns>The steps and their promises, in dependency order.</returns>
+    /// <summary>Describes the steps that would bring <paramref name="subject"/> to its desired state, in dependency order; called before apply and again on retry, so it must be a pure function of the desired state, not of prior progress.</summary>
     Task<IReadOnlyList<PlannedStep>> PlanAsync(EntityRef subject, CancellationToken ct);
 }

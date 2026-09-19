@@ -2,16 +2,14 @@ using Re.Abi;
 
 namespace Re.Contracts.Commands;
 
-/// <summary>Declares a property as a positional argument. Applied to a property of a command's
-/// <c>TIn</c> record; the declaration builder reads it to build the <see cref="ParamDeclaration"/>.
-/// A <see cref="Position"/> of zero with no sibling explicitly-positioned argument means "order of
-/// declaration" — the builder assigns declaration indexes.</summary>
+/// <summary>Declares a property as a positional argument; <see cref="Position"/> 0 with no
+/// explicitly-positioned sibling means declaration order, assigned by the builder.</summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class ArgumentAttribute : Attribute
 {
     /// <summary>Declares a positional argument with a wire name.</summary>
-    /// <param name="name">The wire name, kebab-case (e.g. <c>instance-id</c>).</param>
-    /// <param name="position">Zero-based argument index; <c>0</c> default means declaration order.</param>
+    /// <param name="name">The wire name, kebab-case.</param>
+    /// <param name="position">Zero-based argument index; 0 default means declaration order.</param>
     /// <param name="required">Whether the argument is mandatory.</param>
     /// <param name="help">Help text for surfaces.</param>
     public ArgumentAttribute(string name, int position = 0, bool required = true, string? help = null)
@@ -22,7 +20,7 @@ public sealed class ArgumentAttribute : Attribute
         Help = help;
     }
 
-    /// <summary>The wire name (kebab-case), e.g. <c>instance-id</c>.</summary>
+    /// <summary>The wire name (kebab-case).</summary>
     public string Name { get; }
 
     /// <summary>Zero-based argument index; <c>0</c> default means declaration order.</summary>
@@ -40,8 +38,8 @@ public sealed class ArgumentAttribute : Attribute
 public sealed class OptionAttribute : Attribute
 {
     /// <summary>Declares a value-taking option.</summary>
-    /// <param name="name">The long name including dashes (e.g. <c>--version</c>).</param>
-    /// <param name="shortName">The short alias including dash (e.g. <c>-v</c>), or null.</param>
+    /// <param name="name">The long name including dashes.</param>
+    /// <param name="shortName">The short alias including dash, or null.</param>
     /// <param name="required">Whether the option is mandatory.</param>
     /// <param name="help">Help text for surfaces.</param>
     public OptionAttribute(string name, string? shortName = null, bool required = false, string? help = null)
@@ -52,10 +50,10 @@ public sealed class OptionAttribute : Attribute
         Help = help;
     }
 
-    /// <summary>The long name including dashes (e.g. <c>--version</c>).</summary>
+    /// <summary>The long name including dashes.</summary>
     public string LongName { get; }
 
-    /// <summary>The short alias including dash (e.g. <c>-v</c>), or null.</summary>
+    /// <summary>The short alias including dash.</summary>
     public string? ShortName { get; }
 
     /// <summary>Whether the option is mandatory.</summary>
@@ -70,8 +68,8 @@ public sealed class OptionAttribute : Attribute
 public sealed class FlagAttribute : Attribute
 {
     /// <summary>Declares a boolean switch.</summary>
-    /// <param name="name">The long name including dashes (e.g. <c>--force</c>).</param>
-    /// <param name="shortName">The short alias including dash (e.g. <c>-f</c>), or null.</param>
+    /// <param name="name">The long name including dashes.</param>
+    /// <param name="shortName">The short alias including dash, or null.</param>
     /// <param name="help">Help text for surfaces.</param>
     public FlagAttribute(string name, string? shortName = null, string? help = null)
     {
@@ -80,10 +78,10 @@ public sealed class FlagAttribute : Attribute
         Help = help;
     }
 
-    /// <summary>The long name including dashes (e.g. <c>--force</c>).</summary>
+    /// <summary>The long name including dashes.</summary>
     public string LongName { get; }
 
-    /// <summary>The short alias including dash (e.g. <c>-f</c>), or null.</summary>
+    /// <summary>The short alias including dash.</summary>
     public string? ShortName { get; }
 
     /// <summary>Help text for surfaces.</summary>
@@ -91,9 +89,8 @@ public sealed class FlagAttribute : Attribute
 }
 
 /// <summary>Declares that the property's value can be completed by an <see cref="ICompletionSource"/>.
-/// The provider type's identity and its sibling dependencies ride in the <see cref="ParamDeclaration"/>;
-/// its per-command <see cref="Config"/> is stored in the host's command registry (not serializable,
-/// so it stays out of the declaration).</summary>
+/// The per-command <see cref="Config"/> is not JSON-serializable, so it stays in the host's command
+/// registry and out of the declaration.</summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class CompleterAttribute : Attribute
 {
@@ -108,8 +105,7 @@ public sealed class CompleterAttribute : Attribute
     public Type CompleterType { get; }
 
     /// <summary>Per-command configuration handed to the provider in
-    /// <see cref="CompletionRequest.Config"/> (e.g. <c>EnabledFilter.Disabled</c>). Not part of the
-    /// JSON-serializable declaration.</summary>
+    /// <see cref="CompletionRequest.Config"/>; not part of the JSON-serializable declaration.</summary>
     public object? Config { get; set; }
 
     /// <summary>Wire names of sibling parameters whose already-bound values the provider needs.</summary>

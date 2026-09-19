@@ -5,24 +5,20 @@ namespace Re.Abi;
 /// <summary>A plugin. The unit of registration, activation and deactivation.</summary>
 public interface IPlugin
 {
-    /// <summary>Synchronous registration. Must be side-effect free: called while the graph is
-    /// being built, before any activation, possibly for a disabled plugin.</summary>
+    /// <summary>Synchronous registration; must be side-effect free, and may run for a disabled plugin before activation.</summary>
     void Configure(IPluginBuilder builder);
 
-    /// <summary>Activation. Here a plugin can read the store, subscribe, publish dynamic
-    /// contributions.</summary>
+    /// <summary>Activation; the plugin may read the store, subscribe to events and contribute dynamically.</summary>
     Task ActivateAsync(IActivationContext context, CancellationToken ct);
 
-    /// <summary>Deactivation — a first-class, non-optional operation. Must tear down everything:
-    /// subscriptions, workers, dynamic contributions, exports.</summary>
+    /// <summary>Deactivation; must tear down subscriptions, workers, dynamic contributions and exports.</summary>
     Task DeactivateAsync(CancellationToken ct);
 }
 
 /// <summary>Accumulates what a plugin declares during <see cref="IPlugin.Configure"/>.</summary>
 public interface IPluginBuilder
 {
-    /// <summary>The plugin's identity, seeded by the host from the plugin manifest before
-    /// <see cref="IPlugin.Configure"/> runs.</summary>
+    /// <summary>The plugin's identity, seeded by the host before <see cref="IPlugin.Configure"/> runs.</summary>
     PluginId Id { get; }
 
     /// <summary>Declares a typed extension-point slot with a policy.</summary>
@@ -39,8 +35,7 @@ public interface IPluginBuilder
     /// <summary>Publishes a service for other plugins to import.</summary>
     void Export<TService>(Func<IServiceProvider, TService> factory) where TService : class;
 
-    /// <summary>Requests a service exported by another plugin (or provided by this plugin's own
-    /// container).</summary>
+    /// <summary>Requests a service exported by another plugin (or this plugin's own container).</summary>
     IImport<TService> Import<TService>(ImportPolicy policy = ImportPolicy.Optional) where TService : class;
 
     /// <summary>Registers a command type; its id comes from <see cref="CommandAttribute"/>.</summary>
@@ -89,16 +84,14 @@ public interface IActivationContext
     /// <summary>Resolves a live view of an extension point.</summary>
     IExtensionPoint<TContribution> ExtensionPoint<TContribution>(ExtensionPointId id);
 
-    /// <summary>Dynamic contribution, discovered at runtime. The returned handle revokes it when
-    /// disposed.</summary>
+    /// <summary>Dynamic contribution; the returned handle revokes it when disposed.</summary>
     IDisposable Contribute<TContribution>(ExtensionPointId id, TContribution contribution,
                                           ContributionMeta? meta = null);
 
     /// <summary>Whether this plugin holds <paramref name="permission"/>. Advisory in v1.</summary>
     bool HasPermission(PermissionId permission);
 
-    /// <summary>Verdicts for THIS plugin's contributions. Basis for <c>rl plugins doctor</c> and
-    /// graceful self-degradation: a plugin sees what did not get picked up and why.</summary>
+    /// <summary>Verdicts for this plugin's contributions; basis for <c>rl plugins doctor</c>.</summary>
     IReadOnlyList<ContributionStatus> Diagnostics { get; }
 }
 

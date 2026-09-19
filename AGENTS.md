@@ -66,12 +66,12 @@ Rules:
 
 ## Hard boundaries
 
-- **`Re.Abi` public surface is locked by checks** (approval + budget ≤45 + domain-grep). No public
-  API change without a deliberate decision; dispatcher/internals are internal Re.Host API. It is
-  **finished at 39 types** — new mechanism goes into a sibling package.
-- **`Re.Kernel.Contracts` is locked the same way**, plus budget ≤15 and **no public enum past three
-  members** — an enum that grows is a taxonomy pretending to be a type. Both locks share one
-  implementation (`tests/shared/ApiLock.cs`).
+- **`Re.Abi` public surface is locked by checks** (approved API file + domain-grep). No public API
+  change without a deliberate decision; dispatcher/internals are internal Re.Host API. There is no
+  numeric type budget (ADR 0006): a type is admitted by the carrier rule and refused in writing.
+- **`Re.Kernel.Contracts` is locked the same way**, plus **no public enum past three members** — an
+  enum that grows is a taxonomy pretending to be a type — and a wire round-trip. Both locks share
+  one implementation (`tests/shared/ApiLock.cs`).
 - **The carrier rule** (ADR 0002): a public type is an envelope, a handle or an identity — never a
   model with domain-empirical fields. To admit a TYPE, name the invariant that becomes merely
   advisory without it; to admit a FIELD, name the kernel invariant that reads it. Refusals are
@@ -85,7 +85,7 @@ Rules:
 - `README.md` / `CONTRIBUTING.md` / `SECURITY.md` — the OSS front door: what this repository is,
   how to build and gate it, how to report problems. Human-facing; `AGENTS.md` stays the working
   rulebook.
-- `docs/canon.md` — the operative canon: frozen surfaces with budgets and locks, the carrier rule
+- `docs/canon.md` — the operative canon: frozen surfaces and their locks, the carrier rule
   and the domain-word rule, the ADR index, dated amendments.
 - `docs/adr/` — one ADR per decision, including the refusals. An ADR is never rewritten; it gets a
   dated amendment note.

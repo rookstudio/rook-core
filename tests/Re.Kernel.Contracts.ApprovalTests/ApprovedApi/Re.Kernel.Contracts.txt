@@ -12,7 +12,8 @@ namespace Re.Kernel.Contracts
     }
     public readonly struct Effect : System.IEquatable<Re.Kernel.Contracts.Effect>
     {
-        public Effect(string Kind, string Target, bool Write) { }
+        public Effect(string Kind, string Target, bool Write, long? ExactBytes = default) { }
+        public long? ExactBytes { get; init; }
         public string Kind { get; init; }
         public string Target { get; init; }
         public bool Write { get; init; }
@@ -22,6 +23,10 @@ namespace Re.Kernel.Contracts
         System.Collections.Generic.IReadOnlyList<Re.Kernel.Contracts.Effect> Effects { get; }
         bool IsRevoked { get; }
         Re.Kernel.Contracts.ICapability Attenuate(System.Collections.Generic.IReadOnlyList<Re.Kernel.Contracts.Effect> subset);
+    }
+    public interface IProcessStarter
+    {
+        System.Threading.Tasks.Task<Re.Kernel.Contracts.ProcessOutcome> StartAsync(Re.Kernel.Contracts.ProcessSpec spec, System.Threading.CancellationToken ct);
     }
     public readonly struct OperationId : System.IEquatable<Re.Kernel.Contracts.OperationId>
     {
@@ -33,6 +38,36 @@ namespace Re.Kernel.Contracts
         public Payload(string SchemaId, System.ReadOnlyMemory<byte> Bytes) { }
         public System.ReadOnlyMemory<byte> Bytes { get; init; }
         public string SchemaId { get; init; }
+    }
+    public sealed class ProcessOutcome : System.IEquatable<Re.Kernel.Contracts.ProcessOutcome>
+    {
+        public ProcessOutcome(bool Started, bool Successful, int? ExitCode, string? StandardOutput, string? StandardError, string? Error, System.TimeSpan Duration) { }
+        public System.TimeSpan Duration { get; init; }
+        public string? Error { get; init; }
+        public int? ExitCode { get; init; }
+        public string? StandardError { get; init; }
+        public string? StandardOutput { get; init; }
+        public bool Started { get; init; }
+        public bool Successful { get; init; }
+    }
+    public enum ProcessOwnership
+    {
+        Platform = 0,
+        Handoff = 1,
+        Detached = 2,
+    }
+    public sealed class ProcessSpec : System.IEquatable<Re.Kernel.Contracts.ProcessSpec>
+    {
+        public ProcessSpec(string Executable, System.Collections.Generic.IReadOnlyList<string> Arguments, string WorkingArea, System.Collections.Generic.IReadOnlyDictionary<string, string> Areas, System.Collections.Generic.IReadOnlyDictionary<string, string> Environment, System.Collections.Generic.IReadOnlyDictionary<string, Re.Abi.SecretRef> Secrets, bool WaitForExit, System.Collections.Generic.IReadOnlyDictionary<string, string> Censor, Re.Kernel.Contracts.ProcessOwnership Ownership) { }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Areas { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> Arguments { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Censor { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Environment { get; init; }
+        public string Executable { get; init; }
+        public Re.Kernel.Contracts.ProcessOwnership Ownership { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, Re.Abi.SecretRef> Secrets { get; init; }
+        public bool WaitForExit { get; init; }
+        public string WorkingArea { get; init; }
     }
     public sealed class Question : System.IEquatable<Re.Kernel.Contracts.Question>
     {

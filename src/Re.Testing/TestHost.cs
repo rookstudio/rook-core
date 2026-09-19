@@ -5,11 +5,7 @@ using Re.Abi;
 
 namespace Re.Testing;
 
-/// <summary>The canonical way to write plugin conformance tests. Autonomous stub-host: drives a set
-/// of plugins through <see cref="IPlugin.Configure"/> → <see cref="IPlugin.ActivateAsync"/> over
-/// in-memory platform services, resolving contribution verdicts like the real broker. Does NOT
-/// reference the app's <c>Re.Host</c> — plugin authors depend only on this SDK package.
-/// <c>CreateBuilder()</c> → <c>AddPlugin(...)</c> → <c>BuildAsync()</c> → assert.</summary>
+/// <summary>The canonical way to write plugin conformance tests: an autonomous stub host that drives plugins through <see cref="IPlugin.Configure"/> → <see cref="IPlugin.ActivateAsync"/> over in-memory services, resolving verdicts like the real broker; does not reference <c>Re.Host</c>, so plugin authors depend only on this SDK package.</summary>
 public sealed class TestHostBuilder
 {
     private readonly List<(PluginId Id, IPlugin Plugin, TrustLevel Trust)> _plugins = new();
@@ -19,12 +15,7 @@ public sealed class TestHostBuilder
     private readonly InMemorySecretVault _secrets = new();
     private readonly Dictionary<PluginId, HashSet<PermissionId>> _granted = new();
 
-    /// <summary>Grants a permission for this run. Nothing is granted by default: a conformance stub
-    /// that says yes to everything teaches a plugin author that the question is decoration, and the
-    /// refusal is then met for the first time on a user's machine.</summary>
-    /// <param name="id">The plugin to grant to.</param>
-    /// <param name="permission">The permission to grant.</param>
-    /// <returns>This builder, for chaining.</returns>
+    /// <summary>Grants a permission for this run; nothing is granted by default, so a refusal is met here rather than on a user's machine.</summary>
     public TestHostBuilder Grant(PluginId id, PermissionId permission)
     {
         if (!_granted.TryGetValue(id, out var set))
@@ -61,8 +52,7 @@ public sealed class TestHost
     private readonly Dictionary<PluginId, ServiceProvider> _containers = new();
     private readonly List<ResolvedPoint> _resolved = new();
 
-    // Permissions a test chose to grant. Empty by default, because a plugin author must SEE the
-    // refusal in their own test run rather than meet it for the first time on a user's machine.
+    // Empty by default: a plugin author must see the refusal in their own test run.
     private readonly Dictionary<PluginId, HashSet<PermissionId>> _granted;
     private readonly InMemoryStore _store;
     private readonly InMemoryEvents _events;
@@ -87,7 +77,7 @@ public sealed class TestHost
     /// <summary>Builds every plugin: configure, containers, resolve, activate.</summary>
     internal async Task<TestHost> BuildAsync(CancellationToken ct)
     {
-        // Phase 1: Configure (registration).
+        // Phase 1: configure.
         foreach (var (id, plugin, _) in _source)
         {
             var builder = new StubPluginBuilder(id);
@@ -105,7 +95,7 @@ public sealed class TestHost
                 if (_resolved.All(r => r.Id != epId))
                     _resolved.Add(new ResolvedPoint(epId, policy, new List<Contribution<object?>>()));
 
-        // Phase 4: route static contributions, assign verdicts per policy and trust.
+        // Phase 4: route static contributions; verdicts per policy and trust.
         foreach (var (id, _, trust) in _source)
         {
             var builder = _builders[id];
@@ -207,14 +197,18 @@ public sealed class TestHost
     public PluginState State(PluginId id) => _states[id];
 
     /// <summary>Deactivates every active plugin.</summary>
-    public Task DeactivateAsync(CancellationToken ct = default)
+    /// <remarks>Every one of them, in order: a helper that stopped at the first would leave the
+    /// rest holding whatever they opened, and a test that ends with an undisposed transport or a
+    /// live file handle fails somewhere else entirely.</remarks>
+    public async Task DeactivateAsync(CancellationToken ct = default)
     {
-        foreach (var (id, plugin, _) in _source.Where(x => _states[x.Id] == PluginState.Active))
+        foreach (var (id, plugin, _) in _source
+            .Where(x => _states[x.Id] == PluginState.Active)
+            .ToList())
         {
             _states[id] = PluginState.Disabled;
-            return plugin.DeactivateAsync(ct);
+            await plugin.DeactivateAsync(ct);
         }
-        return Task.CompletedTask;
     }
 
     /// <summary>The shared platform event bus.</summary>
@@ -387,8 +381,7 @@ internal sealed class StubActivationContext : IActivationContext
         return new RevokeDisposable(point.Contributions, entry);
     }
 
-    // Denied unless granted, matching the real host: a conformance stub that grants everything would
-    // let a plugin pass its tests and then fail in front of a user.
+    // Denied unless granted, matching the real host; a stub that grants everything lets a plugin pass its tests and fail in front of a user.
     public bool HasPermission(PermissionId permission) => _granted.Contains(permission);
 
     public IReadOnlyList<ContributionStatus> Diagnostics => _additional;
@@ -412,5 +405,4 @@ internal sealed class StubActivationContext : IActivationContext
         public void Dispose() => _list.Remove(_entry);
     }
 }
-// NOTE: this stub-host is intentionally self-contained and does not reference Re.Host. Its
-// conformance semantics (contributions resolve per policy and trust) match the app broker.
+// This stub-host is intentionally self-contained (no Re.Host reference); its conformance semantics match the app broker.

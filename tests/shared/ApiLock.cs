@@ -2,15 +2,10 @@ using System.Reflection;
 
 namespace Re.ApiLocks;
 
-/// <summary>Shared mechanics for the public-API locks, so the budget check and the domain-word grep
-/// live in ONE place and every contract package is held to the same rule. Linked into each approval
-/// test project by source include — a lock is test infrastructure, not a shipped package.</summary>
+/// <summary>Shared mechanics for the public-API locks, so every contract package is held to the same rule; linked into each approval test project by source include, not a shipped package.</summary>
 internal static class ApiLock
 {
-    /// <summary>The domain words no kernel-layer package may contain (design law 1, §12.1).
-    /// Identifiers are split into words and matched as WHOLE words, case-insensitively, with plurals
-    /// spelled out — so Instances, LaunchPlan, ModRef and GameKind are caught, while WireMode
-    /// ('Mode' is not the token 'mod') and ReLauncher (a product name) are not.</summary>
+    /// <summary>The domain words no kernel-layer package may contain (design law 1, §12.1); matched as whole words, case-insensitively, with plurals spelled out.</summary>
     internal static readonly string[] DomainWords =
     {
         "instance", "instances",
@@ -24,20 +19,7 @@ internal static class ApiLock
         "terraria",
     };
 
-    /// <summary>Whether an assembly's public types fit <paramref name="budget"/>. Nested public types
-    /// count: a type a plugin can name is public API wherever it is declared, so nesting a carrier
-    /// inside another type is not a way around the budget. This is the whole check — the budget tests
-    /// and their negative probes call it, so a probe exercises the real pipeline rather than the
-    /// comparison `16 &lt;= 15`, which proves nothing about the counting.</summary>
-    internal static bool FitsBudget(IEnumerable<Type> publicTypes, int budget) =>
-        publicTypes.Count() <= budget;
-
-    /// <summary>Finds identifiers containing a domain word, excluding allowlisted ones. Throws when
-    /// an allowlist token matches no real identifier: a dead entry means the API changed or the
-    /// entry never was legitimate, and either way it must be removed.</summary>
-    /// <param name="identifiers">Qualified identifiers collected from the assembly.</param>
-    /// <param name="allowlistTokens">Verbatim identifiers permitted to carry a domain word.</param>
-    /// <returns>The violating identifiers, empty when the surface is clean.</returns>
+    /// <summary>Finds identifiers containing a domain word, excluding allowlisted ones; throws on a dead allowlist token so it must be removed.</summary>
     internal static IReadOnlyList<string> FindDomainViolations(
         IEnumerable<string> identifiers, IReadOnlyList<string> allowlistTokens)
     {
@@ -61,12 +43,7 @@ internal static class ApiLock
         return violations;
     }
 
-    /// <summary>Collects every public type (top-level + nested) and its members as qualified
-    /// identifiers ("Outer.Nested.Member"): properties, methods, fields, events and generic
-    /// parameters. Constructor parameter names are deliberately not matched — a parameter is not a
-    /// domain leak (design doc §12.1).</summary>
-    /// <param name="assembly">The assembly whose public surface to walk.</param>
-    /// <returns>Qualified identifiers, in walk order.</returns>
+    /// <summary>Collects every public type (top-level + nested) and its members as qualified identifiers; constructor parameter names are deliberately not matched (design doc §12.1).</summary>
     internal static IEnumerable<string> CollectIdentifiers(Assembly assembly)
     {
         const BindingFlags memberFlags =
@@ -94,8 +71,7 @@ internal static class ApiLock
 
             foreach (var method in type.GetMethods(memberFlags))
             {
-                // Property/event accessors are the property's implementation, not part of the
-                // surface; the property itself is collected below.
+                // Accessors are the property's implementation; the property itself is collected below.
                 if (method.Name.StartsWith("get_", StringComparison.Ordinal)
                     || method.Name.StartsWith("set_", StringComparison.Ordinal)
                     || method.Name.StartsWith("add_", StringComparison.Ordinal)
@@ -115,11 +91,7 @@ internal static class ApiLock
         }
     }
 
-    /// <summary>Splits a PascalCase/camelCase identifier into words: "WireMode" -> [Wire, Mode],
-    /// "IActivationContext" -> [I, Activation, Context], "schemaVersion" -> [schema, Version].
-    /// Non-letters act as word separators.</summary>
-    /// <param name="identifier">The identifier to split.</param>
-    /// <returns>Its words, in order.</returns>
+    /// <summary>Splits a PascalCase/camelCase identifier into words ("WireMode" -> [Wire, Mode]); non-letters act as word separators.</summary>
     internal static IEnumerable<string> SplitIntoWords(string identifier)
     {
         for (var i = 0; i < identifier.Length;)
@@ -148,10 +120,7 @@ internal static class ApiLock
         }
     }
 
-    /// <summary>Reads an allowlist file: one qualified identifier per line, optional trailing
-    /// '# justification'. Missing file means an empty allowlist, which is the healthy state.</summary>
-    /// <param name="fileName">File name inside the test output's <c>ApprovedApi</c> folder.</param>
-    /// <returns>The allowlisted tokens.</returns>
+    /// <summary>Reads an allowlist file: one qualified identifier per line, optional trailing '# justification'; a missing file is an empty allowlist.</summary>
     internal static IReadOnlyList<string> ReadAllowlist(string fileName)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "ApprovedApi", fileName);

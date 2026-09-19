@@ -1,0 +1,65 @@
+using Re.Abi;
+
+namespace Re.Kernel.Contracts;
+
+/// <summary>A process invocation as tokens, never as a shell command. Paths and argument meanings
+/// stay opaque to the kernel; it checks only the declared process and filesystem effects.</summary>
+/// <param name="Executable">Opaque target of the executable to start.</param>
+/// <param name="Arguments">Argument tokens, in order.</param>
+/// <param name="WorkingArea">Opaque filesystem target used as the child's working directory.</param>
+/// <param name="Areas">Filesystem targets keyed by placeholders in arguments or environment values;
+/// the platform resolves them only after the corresponding read rights have been checked.</param>
+/// <param name="Environment">Environment additions, by variable name.</param>
+/// <param name="Secrets">Secret references keyed by placeholders in arguments or environment values;
+/// values exist only inside the vault callback that starts and supervises the child.</param>
+/// <param name="WaitForExit">Whether the child is supervised through exit.</param>
+/// <param name="Censor">Literal values to replace in captured output, by replacement text.</param>
+/// <param name="Ownership">Whether the platform supervises the child or intentionally hands it off.</param>
+public sealed record ProcessSpec(
+    string Executable,
+    IReadOnlyList<string> Arguments,
+    string WorkingArea,
+    IReadOnlyDictionary<string, string> Areas,
+    IReadOnlyDictionary<string, string> Environment,
+    IReadOnlyDictionary<string, SecretRef> Secrets,
+    bool WaitForExit,
+    IReadOnlyDictionary<string, string> Censor,
+    ProcessOwnership Ownership);
+
+/// <summary>Who owns a process after it starts.</summary>
+public enum ProcessOwnership
+{
+    /// <summary>The platform supervises it through exit.</summary>
+    Platform,
+
+    /// <summary>Control is deliberately handed to another owner.</summary>
+    Handoff,
+
+    /// <summary>The child deliberately outlives the platform.</summary>
+    Detached
+}
+
+/// <summary>One typed conclusion for a process start request.</summary>
+/// <param name="Started">Whether a child process was created.</param>
+/// <param name="Successful">Exit zero for a supervised child, or a successful detached start.</param>
+/// <param name="ExitCode">Observed exit code; null when detached or never started.</param>
+/// <param name="StandardOutput">Bounded, censored tail of stdout; null when detached.</param>
+/// <param name="StandardError">Bounded, censored tail of stderr; null when detached.</param>
+/// <param name="Error">Why the child did not start or complete normally.</param>
+/// <param name="Duration">Observed wall-clock duration.</param>
+public sealed record ProcessOutcome(
+    bool Started,
+    bool Successful,
+    int? ExitCode,
+    string? StandardOutput,
+    string? StandardError,
+    string? Error,
+    TimeSpan Duration);
+
+/// <summary>A process boundary supplied by the platform to contributed code. The implementation owns
+/// authorization, journalling and the actual start; callers can only submit one tokenized request.</summary>
+public interface IProcessStarter
+{
+    /// <summary>Requests one process invocation and returns its typed outcome.</summary>
+    Task<ProcessOutcome> StartAsync(ProcessSpec spec, CancellationToken ct);
+}

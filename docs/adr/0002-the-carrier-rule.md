@@ -4,10 +4,9 @@ Status: accepted (amended 2026-09-04: the out-of-process executor does not exist
 
 ## Context
 
-A frozen type is permanent: a field that turns out to be wrong lives for the life of the project and
-grows workarounds. The failure mode is not "we picked the wrong five types" but "we put
-domain-empirical content inside them" — a taxonomy, a unit, a set of right kinds — because those are
-exactly the things that keep growing after the freeze.
+A frozen type is permanent: a wrong field lives for the life of the project. The failure mode is
+not picking the wrong types but freezing domain-empirical content inside them — a taxonomy, a
+unit, a set of right kinds — the things that keep growing after the freeze.
 
 ## Decision
 
@@ -16,8 +15,8 @@ domain-empirical fields.**
 
 Admission criterion for a TYPE: *name the invariant that becomes merely advisory without it.*
 Admission criterion for a FIELD: *name the kernel invariant that reads it.*
-Nothing else gets in. Taxonomies, enumerations of right kinds, cost units and diagnostic classes are
-data (schemas), which is why `Effect.Kind` and `Diagnostic.Code` are strings and not enums.
+Nothing else gets in. Taxonomies, right kinds, cost units and diagnostic classes are data
+(schemas); hence `Effect.Kind` and `Diagnostic.Code` are strings, not enums.
 
 Admitted, with the invariant each makes enforceable (numbering per architecture §7.1):
 
@@ -38,35 +37,33 @@ Ten of fifteen slots used.
 
 ## Mechanical enforcement
 
-The rule is checked, not merely stated (`tests/Re.Kernel.Contracts.ApprovalTests`):
+Checked in `tests/Re.Kernel.Contracts.ApprovalTests`:
 
 * budget of 15 counting every public type including nested, with a negative probe that runs the
-  same count-and-compare pipeline as the real check (a probe that evaluates `16 <= 15` on its own
-  proves nothing about the counting);
+  same count-and-compare pipeline as the real check;
 * the same domain-word grep `Re.Abi` is held to, over an allowlist that is **empty on purpose**;
-* `EnumsStayClosed` — no public enum past three members, because an enum that grows is a taxonomy
-  pretending to be a type. This is the check that kept `Diagnostic.Code` a string;
-* wire round-trip for every carrier, because a step reaches a sandboxed executor in another process
-  and a carrier that cannot survive JSON makes the out-of-process default a fiction.
+* `EnumsStayClosed` — no public enum past three members;
+* wire round-trip for every carrier, justified by a step reaching a sandboxed executor in another
+  process.
 
 ## Amendment, 2026-09-04 — the wire locks are anticipatory
 
-The round-trip bullet above justifies itself with "a step reaches a sandboxed executor in another
-process". **No such executor exists.** Nothing in either repository spawns one; the only
-`Process.Start` in the kernel is the reflink probe, and every step runs in-process today.
+**No out-of-process executor exists.** Nothing in either repository spawns one; the only
+`Process.Start` in the kernel is the reflink probe, and every step runs in-process today. The locks
+stay: a carrier that cannot survive serialization would have to be redesigned *after* it froze,
+which is the expensive order. Do not infer an out-of-process default from a green suite. When a
+step first crosses a process boundary, this note is replaced by the commit that did it.
 
-The locks stay, for the reason they were written: a carrier that cannot survive serialization would
-have to be redesigned *after* it froze, and that is the expensive order. What changes is the claim
-around them — they defend a boundary that is planned, not one that is in place, and a reader must not
-infer an out-of-process default from a green suite. The bullet's own wording ("makes the out-of-process
-default a fiction") reads today as a description of the code rather than of a risk; that is the part
-this note corrects.
+## Amendment, 2026-09-07 — process carriers now serve a real boundary
 
-Closing condition: when a step first crosses a process boundary, this note is replaced by the commit
-that did it.
+ADR 0006 removed the numeric budget; ADR 0007 admitted `ProcessSpec`, `ProcessOutcome`,
+`ProcessOwnership`, and `IProcessStarter` by this ADR's semantic rule. Their wire locks are no
+longer wholly anticipatory: a launch request crosses the neutral carrier boundary from contributed
+code to the kernel's supervised `Process.Start`. This is not the sandboxed step
+executor anticipated above. Ordinary reconciliation steps still run in-process, and no general
+out-of-process plugin or step executor exists.
 
 ## Consequences
 
-A class of error moves from the compiler into the conformance suite: a payload's shape is checked by
-schema at run time, not by a type at build time. That is the price of not freezing content, and it is
-only acceptable while the conformance suite is real — an empty suite yields a falsely green lock.
+A payload's shape is checked by schema at run time, not by a type at build time. Acceptable only
+while the conformance suite is real — an empty suite yields a falsely green lock.

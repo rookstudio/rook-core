@@ -1,14 +1,12 @@
 namespace Re.Abi;
 
-/// <summary>Stores plugin secrets behind opaque <see cref="SecretRef"/>s. The value is never handed
-/// to a plugin; the host substitutes it into process arguments only at launch.</summary>
+/// <summary>Stores plugin secrets behind opaque <see cref="SecretRef"/>s; values reach only process arguments at launch, never the plugin.</summary>
 public interface ISecretVault
 {
     /// <summary>Stores <paramref name="value"/> and returns an opaque handle to it.</summary>
     Task<SecretRef> StoreAsync(string value, CancellationToken ct = default);
 
-    /// <summary>Restricted access to this plugin's own secrets; the value never escapes the
-    /// callback.</summary>
+    /// <summary>Restricted access to this plugin's own secrets; the value never escapes the callback.</summary>
     Task<T> UseAsync<T>(SecretRef reference, Func<string, Task<T>> use, CancellationToken ct = default);
 
     /// <summary>Deletes the stored secret.</summary>

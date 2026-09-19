@@ -6,9 +6,7 @@ using Re.Abi;
 
 namespace Re.Contracts.Commands.ApprovalTests;
 
-/// <summary>Locks the public API of the Re.Contracts.Commands contract package against accidental
-/// drift, and locks the serializability invariant: every declaration type must round-trip through
-/// System.Text.Json (the surface is data, not C# binding).</summary>
+/// <summary>Locks the Re.Contracts.Commands public API against drift, and checks that every declaration type round-trips through System.Text.Json.</summary>
 public class PublicApiTests
 {
     private const string RegenerateEnvVar = "UPDATE_API_APPROVALS";

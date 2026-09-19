@@ -2,20 +2,14 @@ using Re.Abi;
 
 namespace Re.Testing;
 
-/// <summary>The per-plugin view of a secret vault, matching what the app broker hands a plugin:
-/// a reference is prefixed with its owner's id, and a reference that is not this plugin's is
-/// refused. The stub host exists so a plugin author meets the platform's real refusals in their
-/// own test run — an ownership invariant that only bites in production teaches nothing.</summary>
+/// <summary>The per-plugin view of a secret vault, matching the app broker: a reference is prefixed with its owner's id, and a foreign reference is refused.</summary>
 public sealed class ScopedSecretVault : ISecretVault
 {
     private readonly ISecretVault _inner;
     private readonly PluginId _owner;
     private readonly string _prefix;
 
-    /// <summary>Creates the view of <paramref name="inner"/> owned by
-    /// <paramref name="owner"/>.</summary>
-    /// <param name="inner">The shared storage.</param>
-    /// <param name="owner">Whose secrets this view may reach.</param>
+    /// <summary>Creates the view of <paramref name="inner"/> owned by <paramref name="owner"/>.</summary>
     public ScopedSecretVault(ISecretVault inner, PluginId owner)
     {
         _inner = inner;

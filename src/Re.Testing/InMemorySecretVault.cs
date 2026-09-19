@@ -2,9 +2,7 @@ using Re.Abi;
 
 namespace Re.Testing;
 
-/// <summary>In-memory <see cref="ISecretVault"/>: values live in a dictionary, <see cref="StoreAsync"/>
-/// hands out a fresh <see cref="SecretRef"/> and <see cref="UseAsync{T}"/> runs the callback with
-/// the stored plaintext. No ownership scoping in this stub.</summary>
+/// <summary>In-memory <see cref="ISecretVault"/>: <see cref="StoreAsync"/> returns a fresh <see cref="SecretRef"/> and <see cref="UseAsync{T}"/> runs the callback with the plaintext. No ownership scoping in this stub.</summary>
 public sealed class InMemorySecretVault : ISecretVault
 {
     private readonly Dictionary<SecretRef, string> _secrets = new();
