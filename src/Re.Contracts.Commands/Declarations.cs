@@ -73,10 +73,20 @@ public sealed record CompletionRequest(
     IReadOnlyDictionary<string, object?> SiblingValues,
     object? Config);
 
+/// <summary>One completion candidate: the text that would be inserted, and an optional one-line
+/// description a shell that supports it (zsh, fish) shows beside the value. The description is for a
+/// person reading a menu, never part of what is inserted, so a provider may put a version, a count,
+/// or a status there — whatever makes the right choice obvious at a glance.</summary>
+/// <param name="Value">The text inserted when this candidate is chosen.</param>
+/// <param name="Description">A short human-facing gloss, or null for a bare value.</param>
+public sealed record CompletionCandidate(string Value, string? Description = null);
+
 /// <summary>A completion provider for a single parameter; sibling values arrive as typed text,
 /// not bound values.</summary>
 public interface ICompletionSource
 {
-    /// <summary>Returns the completions matching <paramref name="request"/>.</summary>
-    Task<IReadOnlyList<string>> CompleteAsync(CompletionRequest request, CancellationToken ct);
+    /// <summary>Returns the candidates matching <paramref name="request"/>, each a value with an
+    /// optional description.</summary>
+    Task<IReadOnlyList<CompletionCandidate>> CompleteAsync(
+        CompletionRequest request, CancellationToken ct);
 }

@@ -27,6 +27,12 @@ namespace Re.Contracts.Commands
         public object? Config { get; set; }
         public string[]? Dependencies { get; set; }
     }
+    public sealed class CompletionCandidate : System.IEquatable<Re.Contracts.Commands.CompletionCandidate>
+    {
+        public CompletionCandidate(string Value, string? Description = null) { }
+        public string? Description { get; init; }
+        public string Value { get; init; }
+    }
     public sealed class CompletionRequest : System.IEquatable<Re.Contracts.Commands.CompletionRequest>
     {
         public CompletionRequest(string Prefix, System.Collections.Generic.IReadOnlyDictionary<string, object?> SiblingValues, object? Config) { }
@@ -44,7 +50,7 @@ namespace Re.Contracts.Commands
     }
     public interface ICompletionSource
     {
-        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> CompleteAsync(Re.Contracts.Commands.CompletionRequest request, System.Threading.CancellationToken ct);
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Re.Contracts.Commands.CompletionCandidate>> CompleteAsync(Re.Contracts.Commands.CompletionRequest request, System.Threading.CancellationToken ct);
     }
     [System.AttributeUsage(System.AttributeTargets.Property)]
     public sealed class OptionAttribute : System.Attribute
