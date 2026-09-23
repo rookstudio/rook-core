@@ -130,6 +130,11 @@ public sealed record ImageRef(ImageRole Role, string Source)
     /// source is absent or unreadable — a procedural avatar or icon derived from an id, so a card
     /// is never blank.</summary>
     public string? FallbackSeed { get; init; }
+
+    /// <summary>An optional short label a surface may show as the image's own caption — a drawing
+    /// surface that frames may give the image its own titled sub-panel beside the detail, while a
+    /// surface that ignores images ignores this too. Null for an uncaptioned image.</summary>
+    public string? Caption { get; init; }
 }
 
 /// <summary>What an image depicts. Neutral of any ecosystem: a surface maps a role to a concrete
