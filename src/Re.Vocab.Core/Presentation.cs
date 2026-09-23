@@ -37,7 +37,8 @@ public abstract record PresentationSection
 public sealed record FieldsSection(IReadOnlyList<PresentedField> Fields) : PresentationSection;
 
 /// <summary>A table with a header row and body rows. Each row has one value per column, in
-/// column order; a short row is padded with "not set" values by the surface.</summary>
+/// column order; a short row is padded with "not set" values by the surface. A value may carry an
+/// image instead of text, so a column can be a picture column a drawing surface fills.</summary>
 /// <param name="Columns">Column headings, left to right.</param>
 /// <param name="Rows">Body rows, each a list of values aligned to <paramref name="Columns"/>.</param>
 public sealed record TableSection(
@@ -80,7 +81,13 @@ public sealed record PresentedField(string Label, PresentedValue Value)
 /// <summary>A value plus the meaning a surface colours by; the text is null for "not set".</summary>
 /// <param name="Text">The value as text, or null when there is none.</param>
 /// <param name="Emphasis">The meaning the value carries.</param>
-public readonly record struct PresentedValue(string? Text, Emphasis Emphasis = Emphasis.Neutral);
+public readonly record struct PresentedValue(string? Text, Emphasis Emphasis = Emphasis.Neutral)
+{
+    /// <summary>An image this value depicts instead of its text — a drawing surface renders it (a
+    /// skin head in a table's picture column); a surface that cannot draw falls back to
+    /// <see cref="Text"/>. Null for an ordinary textual value.</summary>
+    public ImageRef? Image { get; init; }
+}
 
 /// <summary>The meaning a value or a card title carries, so a surface chooses colour once by
 /// meaning rather than re-sniffing it from text at each surface. Neutral of any palette: a surface
