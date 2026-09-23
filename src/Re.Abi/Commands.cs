@@ -25,6 +25,14 @@ public sealed class CommandAttribute : Attribute
     /// <summary>Human-readable one-liner for help surfaces.</summary>
     public string? Summary { get; set; }
 
+    /// <summary>A fuller description for help surfaces, shown where there is room for more than the
+    /// one-line <see cref="Summary"/>; a surface that has only room for one line falls back to it.</summary>
+    public string? Description { get; set; }
+
+    /// <summary>Example invocations for help surfaces, each a complete command line a person could
+    /// run; shown in the order given. Null or empty when the command offers none.</summary>
+    public string[]? Examples { get; set; }
+
     /// <summary>Maturity of the command.</summary>
     public Stability Stability { get; set; } = Stability.Stable;
 }

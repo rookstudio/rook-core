@@ -11,6 +11,8 @@ namespace Re.Abi
     public sealed class CommandAttribute : System.Attribute
     {
         public CommandAttribute(string id) { }
+        public string? Description { get; set; }
+        public string[]? Examples { get; set; }
         public string Id { get; }
         public Re.Abi.Stability Stability { get; set; }
         public string? Summary { get; set; }

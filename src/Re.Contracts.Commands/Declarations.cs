@@ -58,7 +58,9 @@ public sealed record CommandDeclaration(
     CommandId Id,
     string? Summary,
     Stability Stability,
-    IReadOnlyList<ParamDeclaration> Params);
+    IReadOnlyList<ParamDeclaration> Params,
+    string? Description = null,
+    IReadOnlyList<string>? Examples = null);
 
 /// <summary>A completion autosuggest request the host fills from the declaration, bound sibling
 /// values and completer config, then hands to the provider.</summary>
