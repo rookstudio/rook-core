@@ -112,6 +112,8 @@ public interface ILaunchable
 /// <param name="Secrets">The secret references this launch needs, by placeholder name.</param>
 /// <param name="Ownership">Who will own the process.</param>
 /// <param name="Caveat">What the platform cannot promise about this launch, shown verbatim.</param>
+/// <param name="PreLaunch">Auxiliary processes to run, in order, before the main one; a non-zero exit aborts the launch before the main process starts.</param>
+/// <param name="PostExit">Auxiliary processes to run, in order, after the main one has exited; run only when the main process actually started.</param>
 public sealed record LaunchDescription(
     string Executable,
     IReadOnlyList<string> Arguments,
@@ -119,7 +121,28 @@ public sealed record LaunchDescription(
     IReadOnlyDictionary<string, string> Areas,
     IReadOnlyDictionary<string, SecretRef> Secrets,
     ProcessOwnership Ownership,
-    string? Caveat);
+    string? Caveat,
+    IReadOnlyList<LaunchHook>? PreLaunch = null,
+    IReadOnlyList<LaunchHook>? PostExit = null);
+
+/// <summary>An auxiliary process a launch runs around the main one — a pre-launch or post-exit
+/// hook — declared up front as a fully tokenized invocation the platform supervises and journals
+/// exactly like the main process, never as a shell string the kernel runs blind. It deliberately
+/// carries no secrets: a hook is the person's own command, and the launch's credentials must not
+/// reach it.</summary>
+/// <param name="Label">A human name for this hook, shown in consent text and diagnostics.</param>
+/// <param name="Executable">Opaque target of the executable to start (an interpreter such as a shell, or any program).</param>
+/// <param name="Arguments">Argument tokens, in order; the whole command, already split, never a string the kernel splits.</param>
+/// <param name="WorkingArea">Opaque filesystem target used as the working directory.</param>
+/// <param name="Areas">Filesystem targets keyed by the placeholders the arguments or environment use; empty when the command names none.</param>
+/// <param name="Environment">Environment additions for the hook process, by variable name.</param>
+public sealed record LaunchHook(
+    string Label,
+    string Executable,
+    IReadOnlyList<string> Arguments,
+    string WorkingArea,
+    IReadOnlyDictionary<string, string> Areas,
+    IReadOnlyDictionary<string, string> Environment);
 
 /// <summary>The <see cref="Aspects.Presentable"/> verb: settings as data, so one schema drives a GUI form and a CLI flag set alike (ADR 0004).</summary>
 public interface IPresentable
