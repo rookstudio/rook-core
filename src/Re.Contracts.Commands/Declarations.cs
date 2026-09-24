@@ -39,6 +39,11 @@ public enum WireType
 }
 
 /// <summary>The declarative, immutable, JSON-serializable shape of a single command parameter.</summary>
+/// <remarks><c>EnumValues</c> is, for a <see cref="WireType.Enum"/> parameter, the closed set of
+/// accepted tokens — the enum's member names as the surface spells them (lowercase) — so a surface
+/// can offer them as completions and list them in help without loading the enum type; it is
+/// <see langword="null"/> for every other wire type. A bad value is still refused when the input
+/// record is built, so this is presentation, not enforcement.</remarks>
 public sealed record ParamDeclaration(
     string Name,
     ParamKind Kind,
@@ -50,7 +55,8 @@ public sealed record ParamDeclaration(
     string? Help,
     string? CompleterTypeName,
     string[]? Dependencies,
-    string? IdTypeName);
+    string? IdTypeName,
+    string[]? EnumValues = null);
 
 /// <summary>The declarative, immutable, JSON-serializable shape of a command, derived from its
 /// <c>TIn</c> record and attributes by the declaration builder.</summary>

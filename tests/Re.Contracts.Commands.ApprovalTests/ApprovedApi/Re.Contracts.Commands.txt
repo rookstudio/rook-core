@@ -65,9 +65,10 @@ namespace Re.Contracts.Commands
     }
     public sealed class ParamDeclaration : System.IEquatable<Re.Contracts.Commands.ParamDeclaration>
     {
-        public ParamDeclaration(string Name, Re.Contracts.Commands.ParamKind Kind, Re.Contracts.Commands.WireType WireType, bool Required, int? Position, string? LongName, string? ShortName, string? Help, string? CompleterTypeName, string[]? Dependencies, string? IdTypeName) { }
+        public ParamDeclaration(string Name, Re.Contracts.Commands.ParamKind Kind, Re.Contracts.Commands.WireType WireType, bool Required, int? Position, string? LongName, string? ShortName, string? Help, string? CompleterTypeName, string[]? Dependencies, string? IdTypeName, string[]? EnumValues = null) { }
         public string? CompleterTypeName { get; init; }
         public string[]? Dependencies { get; init; }
+        public string[]? EnumValues { get; init; }
         public string? Help { get; init; }
         public string? IdTypeName { get; init; }
         public Re.Contracts.Commands.ParamKind Kind { get; init; }
