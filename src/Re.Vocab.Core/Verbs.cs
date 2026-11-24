@@ -81,7 +81,12 @@ public interface ISnapshotable
 /// selected ecosystem validates and interprets them.</summary>
 /// <param name="Identity">An optional identity selected for this launch.</param>
 /// <param name="ExecutableTarget">An optional exact executable selected for this launch.</param>
-public sealed record LaunchRequest(string? Identity, string? ExecutableTarget = null);
+/// <param name="Offline">Whether this launch must run without an online session; ecosystems that
+/// have no offline mode ignore it.</param>
+public sealed record LaunchRequest(
+    string? Identity,
+    string? ExecutableTarget = null,
+    bool Offline = false);
 
 /// <summary>The <see cref="Aspects.Launchable"/> verb.</summary>
 public interface ILaunchable
