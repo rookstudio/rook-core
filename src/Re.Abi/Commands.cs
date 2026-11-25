@@ -65,6 +65,12 @@ public interface IExecutionContext
     /// <summary>Prompt intents for interactive input.</summary>
     IPrompt Prompt { get; }
 
+    /// <summary>Whether a surface can actually ask the caller a question. A GUI supplies a prompt
+    /// that reports true even when the process has no terminal; the headless fallback reports false
+    /// so a redirected or automated run never blocks. Product code checks this instead of probing
+    /// <c>Console</c> itself, which would make a graphical host look headless.</summary>
+    bool CanPrompt => Prompt.IsInteractive;
+
     /// <summary>The caller's private container.</summary>
     IServiceProvider Services { get; }
 }
@@ -72,6 +78,11 @@ public interface IExecutionContext
 /// <summary>Intents, not rendering: a plugin says WHAT to ask; the host decides HOW.</summary>
 public interface IPrompt
 {
+    /// <summary>Whether this prompt can ask a person. The default is true for a surface-provided
+    /// prompt; a terminal implementation narrows it when stdin is redirected and the headless
+    /// fallback always answers false.</summary>
+    bool IsInteractive => true;
+
     /// <summary>Asks a yes/no question.</summary>
     Task<bool> ConfirmAsync(string question, bool defaultValue = false, CancellationToken ct = default);
 

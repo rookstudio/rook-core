@@ -133,6 +133,7 @@ namespace Re.Abi
     public interface IExecutionContext
     {
         Re.Abi.PluginId Caller { get; }
+        bool CanPrompt { get; }
         Re.Abi.IJobs Jobs { get; }
         Microsoft.Extensions.Logging.ILogger Log { get; }
         Re.Abi.IPrompt Prompt { get; }
@@ -191,6 +192,7 @@ namespace Re.Abi
     }
     public interface IPrompt
     {
+        bool IsInteractive { get; }
         System.Threading.Tasks.Task<string?> AskAsync(string label, string? defaultValue = null, System.Threading.CancellationToken ct = default);
         System.Threading.Tasks.Task<bool> ConfirmAsync(string question, bool defaultValue = false, System.Threading.CancellationToken ct = default);
         System.Threading.Tasks.Task<int?> SelectAsync(string label, System.Collections.Generic.IReadOnlyList<string> options, System.Threading.CancellationToken ct = default);
