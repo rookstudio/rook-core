@@ -9,6 +9,24 @@ public interface ICommand<TIn, TOut>
     Task<TOut> HandleAsync(TIn input, IExecutionContext context, CancellationToken ct);
 }
 
+/// <summary>How a surface should execute a command. This is presentation and routing metadata,
+/// never an authorization decision: the command still enforces its own consent flags.</summary>
+public enum CommandExecution
+{
+    /// <summary>Short-lived; a surface may run it synchronously and show the result card.</summary>
+    Standard,
+
+    /// <summary>Reads state without a durable effect; safe to refresh a surface after it finishes.</summary>
+    ReadOnly,
+
+    /// <summary>May run for a long time; a surface should stream it as an operation.</summary>
+    LongRunning,
+
+    /// <summary>Hands off to an external process or store; the command may finish while the
+    /// external work continues.</summary>
+    ExternalHandoff,
+}
+
 /// <summary>Declares a command's stable id, summary and stability.</summary>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class CommandAttribute : Attribute
@@ -35,6 +53,9 @@ public sealed class CommandAttribute : Attribute
 
     /// <summary>Maturity of the command.</summary>
     public Stability Stability { get; set; } = Stability.Stable;
+
+    /// <summary>How a GUI should route this command. Defaults to a short synchronous run.</summary>
+    public CommandExecution Execution { get; set; } = CommandExecution.Standard;
 }
 
 /// <summary>Maturity of a command.</summary>

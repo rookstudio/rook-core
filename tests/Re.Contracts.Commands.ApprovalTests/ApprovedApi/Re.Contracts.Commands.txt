@@ -13,9 +13,10 @@ namespace Re.Contracts.Commands
     }
     public sealed class CommandDeclaration : System.IEquatable<Re.Contracts.Commands.CommandDeclaration>
     {
-        public CommandDeclaration(Re.Abi.CommandId Id, string? Summary, Re.Abi.Stability Stability, System.Collections.Generic.IReadOnlyList<Re.Contracts.Commands.ParamDeclaration> Params, string? Description = null, System.Collections.Generic.IReadOnlyList<string>? Examples = null) { }
+        public CommandDeclaration(Re.Abi.CommandId Id, string? Summary, Re.Abi.Stability Stability, System.Collections.Generic.IReadOnlyList<Re.Contracts.Commands.ParamDeclaration> Params, string? Description = null, System.Collections.Generic.IReadOnlyList<string>? Examples = null, Re.Abi.CommandExecution Execution = 0) { }
         public string? Description { get; init; }
         public System.Collections.Generic.IReadOnlyList<string>? Examples { get; init; }
+        public Re.Abi.CommandExecution Execution { get; init; }
         public Re.Abi.CommandId Id { get; init; }
         public System.Collections.Generic.IReadOnlyList<Re.Contracts.Commands.ParamDeclaration> Params { get; init; }
         public Re.Abi.Stability Stability { get; init; }

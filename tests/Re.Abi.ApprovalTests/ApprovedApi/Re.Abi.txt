@@ -13,9 +13,17 @@ namespace Re.Abi
         public CommandAttribute(string id) { }
         public string? Description { get; set; }
         public string[]? Examples { get; set; }
+        public Re.Abi.CommandExecution Execution { get; set; }
         public string Id { get; }
         public Re.Abi.Stability Stability { get; set; }
         public string? Summary { get; set; }
+    }
+    public enum CommandExecution
+    {
+        Standard = 0,
+        ReadOnly = 1,
+        LongRunning = 2,
+        ExternalHandoff = 3,
     }
     public readonly struct CommandId : System.IEquatable<Re.Abi.CommandId>
     {
