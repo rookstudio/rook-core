@@ -61,6 +61,10 @@ public sealed class OptionAttribute : Attribute
 
     /// <summary>Help text for surfaces.</summary>
     public string? Help { get; }
+
+    /// <summary>The effect this option authorizes, for a surface's warning. It does not enforce
+    /// anything; the command still refuses without the option.</summary>
+    public ParamEffect Effect { get; init; } = ParamEffect.None;
 }
 
 /// <summary>Declares a boolean property as a named switch (<c>--force</c>), no value.</summary>
@@ -86,6 +90,10 @@ public sealed class FlagAttribute : Attribute
 
     /// <summary>Help text for surfaces.</summary>
     public string? Help { get; }
+
+    /// <summary>The effect this flag authorizes, for a surface's warning. It does not enforce
+    /// anything; the command still refuses without the flag.</summary>
+    public ParamEffect Effect { get; init; } = ParamEffect.None;
 }
 
 /// <summary>Declares that the property's value can be completed by an <see cref="ICompletionSource"/>.

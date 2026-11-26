@@ -2,6 +2,28 @@ using Re.Abi;
 
 namespace Re.Contracts.Commands;
 
+/// <summary>The externally visible effect a parameter can authorize. A surface uses it to warn
+/// before submitting, not as enforcement: the command itself still refuses without its consent
+/// flag.</summary>
+[Flags]
+public enum ParamEffect
+{
+    /// <summary>No effect outside the command's own durable state.</summary>
+    None = 0,
+
+    /// <summary>The parameter allows a network request.</summary>
+    Network = 1,
+
+    /// <summary>The parameter allows starting an external process.</summary>
+    Process = 2,
+
+    /// <summary>The parameter allows writing or replacing durable content.</summary>
+    Write = 4,
+
+    /// <summary>The parameter allows deleting durable content.</summary>
+    Delete = 8,
+}
+
 /// <summary>How a parameter is bound from the command line.</summary>
 public enum ParamKind
 {
@@ -56,7 +78,8 @@ public sealed record ParamDeclaration(
     string? CompleterTypeName,
     string[]? Dependencies,
     string? IdTypeName,
-    string[]? EnumValues = null);
+    string[]? EnumValues = null,
+    ParamEffect Effect = ParamEffect.None);
 
 /// <summary>The declarative, immutable, JSON-serializable shape of a command, derived from its
 /// <c>TIn</c> record and attributes by the declaration builder.</summary>
