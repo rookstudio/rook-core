@@ -56,6 +56,12 @@ public sealed class CommandAttribute : Attribute
 
     /// <summary>How a GUI should route this command. Defaults to a short synchronous run.</summary>
     public CommandExecution Execution { get; set; } = CommandExecution.Standard;
+
+    /// <summary>The stable id of a read-only command a surface can run first to show the effects,
+    /// sources or bytes a consent flag would authorize. The preflight is not an authorization
+    /// check and does not replace the command's own flags; it is a machine-discoverable evidence
+    /// seam for generated forms.</summary>
+    public string? Preflight { get; set; }
 }
 
 /// <summary>Maturity of a command.</summary>

@@ -90,7 +90,8 @@ public sealed record CommandDeclaration(
     IReadOnlyList<ParamDeclaration> Params,
     string? Description = null,
     IReadOnlyList<string>? Examples = null,
-    CommandExecution Execution = CommandExecution.Standard);
+    CommandExecution Execution = CommandExecution.Standard,
+    string? Preflight = null);
 
 /// <summary>A completion autosuggest request the host fills from the declaration, bound sibling
 /// values and completer config, then hands to the provider.</summary>
