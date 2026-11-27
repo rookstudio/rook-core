@@ -31,6 +31,9 @@ public sealed class ArgumentAttribute : Attribute
 
     /// <summary>Help text for surfaces.</summary>
     public string? Help { get; }
+
+    /// <summary>Neutral form control; defaults to text.</summary>
+    public ParamControl Control { get; init; } = ParamControl.Text;
 }
 
 /// <summary>Declares a property as a named option taking a value (<c>--name value</c>).</summary>
@@ -69,6 +72,9 @@ public sealed class OptionAttribute : Attribute
     /// <summary>Wire names of other options/flags this option requires. Surface metadata only;
     /// the command still enforces its own preconditions.</summary>
     public string[]? Requires { get; init; }
+
+    /// <summary>Neutral form control; defaults to text.</summary>
+    public ParamControl Control { get; init; } = ParamControl.Text;
 }
 
 /// <summary>Declares a boolean property as a named switch (<c>--force</c>), no value.</summary>
@@ -102,6 +108,9 @@ public sealed class FlagAttribute : Attribute
     /// <summary>Wire names of other options/flags this flag requires. Surface metadata only; the
     /// command still enforces its own preconditions.</summary>
     public string[]? Requires { get; init; }
+
+    /// <summary>Neutral form control; defaults to text.</summary>
+    public ParamControl Control { get; init; } = ParamControl.Text;
 }
 
 /// <summary>Declares that the property's value can be completed by an <see cref="ICompletionSource"/>.

@@ -60,6 +60,19 @@ public enum WireType
     Id,
 }
 
+/// <summary>Neutral form control a surface may render for a parameter; presentation only.</summary>
+public enum ParamControl
+{
+    /// <summary>Plain text.</summary>
+    Text,
+    /// <summary>Integer/number input.</summary>
+    Number,
+    /// <summary>Existing file path; a surface may offer a picker.</summary>
+    File,
+    /// <summary>Existing directory path; a surface may offer a picker.</summary>
+    Directory,
+}
+
 /// <summary>The declarative, immutable, JSON-serializable shape of a single command parameter.</summary>
 /// <remarks><c>EnumValues</c> is, for a <see cref="WireType.Enum"/> parameter, the closed set of
 /// accepted tokens — the enum's member names as the surface spells them (lowercase) — so a surface
@@ -80,7 +93,8 @@ public sealed record ParamDeclaration(
     string? IdTypeName,
     string[]? EnumValues = null,
     ParamEffect Effect = ParamEffect.None,
-    string[]? Requires = null);
+    string[]? Requires = null,
+    ParamControl Control = ParamControl.Text);
 
 /// <summary>The declarative, immutable, JSON-serializable shape of a command, derived from its
 /// <c>TIn</c> record and attributes by the declaration builder.</summary>
