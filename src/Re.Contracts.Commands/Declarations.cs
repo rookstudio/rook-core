@@ -79,7 +79,8 @@ public sealed record ParamDeclaration(
     string[]? Dependencies,
     string? IdTypeName,
     string[]? EnumValues = null,
-    ParamEffect Effect = ParamEffect.None);
+    ParamEffect Effect = ParamEffect.None,
+    string[]? Requires = null);
 
 /// <summary>The declarative, immutable, JSON-serializable shape of a command, derived from its
 /// <c>TIn</c> record and attributes by the declaration builder.</summary>
