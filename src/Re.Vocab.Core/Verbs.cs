@@ -70,6 +70,25 @@ public sealed record SnapshotPlan(
     Promises Promises,
     IReadOnlyList<(string Target, string Reason)> Excluded);
 
+/// <summary>One generic enumeration request; the cursor is opaque to the platform.</summary>
+public sealed record EnumerationRequest(string? Cursor = null, int Limit = 50);
+
+/// <summary>One enumerated subject, independent of what the ecosystem calls it.</summary>
+public sealed record EnumerationEntry(string Id, string DisplayName, string? Detail = null);
+
+/// <summary>One page of subjects and an optional continuation cursor.</summary>
+public sealed record EnumerationPage(
+    IReadOnlyList<EnumerationEntry> Entries,
+    string? NextCursor = null);
+
+/// <summary>The <see cref="Aspects.Enumerable"/> verb: a kind can list its own subjects through one
+/// platform command without contributing a game-specific parser.</summary>
+public interface IEnumerableSubject
+{
+    /// <summary>Returns one bounded page for the selected kind.</summary>
+    Task<EnumerationPage> EnumerateAsync(EnumerationRequest request, CancellationToken ct);
+}
+
 /// <summary>The <see cref="Aspects.Snapshotable"/> verb; a plugin bound here serves every conforming ecosystem, including later ones.</summary>
 public interface ISnapshotable
 {
