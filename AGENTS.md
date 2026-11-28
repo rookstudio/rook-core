@@ -1,8 +1,8 @@
 # Rook Core — development conventions
 
-Rules for humans and agents working in `launcher-core/` (a git repository). This is the core of the
+Rules for humans and agents working in `rook-core/` (a git repository). This is the core of the
 plugin platform: the frozen ABI, the contract packages, and the conformance host. It NEVER depends
-on the app (`launcher/`), which lives in the sibling repository.
+on the app (`rook/`), which lives in the sibling repository.
 
 ## Contents
 
@@ -15,23 +15,23 @@ on the app (`launcher/`), which lives in the sibling repository.
   ICompletionSource).
 - `Re.Contracts.Games` — GameDefinition + `re.games/definitions` point.
 - `Re.Vocab.Core` — the verb vocabulary: the aspects an ecosystem may claim (launchable,
-  snapshotable, presentable, enumerable, contains, reconcilable), the subject-kind declaration,
+  snapshotable, presentable, enumerable, reconcilable), the subject-kind declaration,
   and the promise/caveat types. No budget on purpose: it grows by publishing a package, never by
   editing a frozen enum (ADR 0005).
 - `Re.Testing` — autonomous conformance stub-host on Re.Abi contracts (no Re.Host dependency):
   in-memory services + a TestHost driving plugins through configure→resolve→activate.
 
-The app's `Re.Host`/`Re.Cli.UiKit`/`Re.Cli`/`Re.Cli.App` live in `launcher/` and consume this core
+The app's `Re.Host`/`Re.Cli.UiKit`/`Re.Cli`/`Re.Cli.App` live in `rook/` and consume this core
 by nupkg on publish, by project-ref in development.
 
 ## Build and test
 
-- `./gate.sh` — the single authority on green: build with warnings as errors, both suites, skip
-  count against its recorded baseline in both directions. Run before every commit that touches
+- `./gate.sh` — the single authority on green: build with warnings as errors, all approval suites,
+  skip count against its recorded baseline in both directions. Run before every commit that touches
   code; the app's gate runs it first and will not go green over a red SDK.
 - `dotnet build` — 0 warning / 0 error (TreatWarningsAsErrors).
 - `dotnet test` — no regressions; approval tests must not turn red without an ABI change.
-- Working directory: `launcher-core/`.
+- Working directory: `rook-core/`.
 
 ## Git: semantic commits
 
@@ -61,7 +61,7 @@ Rules:
 - One commit = one logical change; related edits merge only when inseparable.
 - Do not accumulate uncommitted working debris; either commit or leave it alone.
 - Clean history; no "wip", "fix test", "oops".
-- Main branch `master`. Feature/slice work on short kebab-case branches (`feat/cli-dispatcher`),
+- Main branch `main`. Feature/slice work on short kebab-case branches (`feat/cli-dispatcher`),
   merged after green gates.
 
 ## Hard boundaries

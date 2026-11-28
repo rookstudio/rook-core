@@ -41,9 +41,6 @@ public interface IPluginBuilder
     /// <summary>Registers a command type; its id comes from <see cref="CommandAttribute"/>.</summary>
     void AddCommand<TCommand, TIn, TOut>() where TCommand : ICommand<TIn, TOut>;
 
-    /// <summary>Registers a service into this plugin's private container.</summary>
-    void AddService<TService, TImplementation>() where TImplementation : class, TService;
-
     /// <summary>Declares a component (store entity with a version and migrations).</summary>
     IComponentBuilder<TComponent> Component<TComponent>() where TComponent : class;
 }
@@ -54,7 +51,7 @@ public interface IActivationContext
     /// <summary>This plugin's identity.</summary>
     PluginId Id { get; }
 
-    /// <summary>This plugin's manifest version.</summary>
+    /// <summary>This plugin assembly's version.</summary>
     string Version { get; }
 
     /// <summary>Trust tier this plugin was registered under.</summary>
@@ -91,7 +88,8 @@ public interface IActivationContext
     /// <summary>Whether this plugin holds <paramref name="permission"/>. Advisory in v1.</summary>
     bool HasPermission(PermissionId permission);
 
-    /// <summary>Verdicts for this plugin's contributions; basis for <c>rl plugins doctor</c>.</summary>
+    /// <summary>Verdicts for this plugin's contributions; basis for <c>rl plugin list</c> and
+    /// <c>rl doctor</c>.</summary>
     IReadOnlyList<ContributionStatus> Diagnostics { get; }
 }
 

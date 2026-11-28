@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The single authority on whether launcher-core is green. Run it before every push and after every
+# The single authority on whether rook-core is green. Run it before every push and after every
 # slice; CI, when a remote exists, runs exactly this and nothing of its own.
 #
 # What it holds that `dotnet test` alone does not: the SKIP COUNT against a recorded baseline, in
@@ -53,4 +53,4 @@ step "result: ${passed} passed, ${skipped} skipped (baseline ${EXPECTED_SKIPS})"
   "skip count is ${skipped}, baseline is ${EXPECTED_SKIPS}. A new skip needs a recorded reason; a
   missing one needs proof the mechanism arrived. Change EXPECTED_SKIPS in its own commit."
 
-printf '\n\033[32mGATE GREEN\033[0m — launcher-core: %s passed, %s skipped\n' "$passed" "$skipped"
+printf '\n\033[32mGATE GREEN\033[0m — rook-core: %s passed, %s skipped\n' "$passed" "$skipped"

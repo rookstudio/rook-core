@@ -31,7 +31,7 @@ public static class Aspects
 
 /// <summary>What an ecosystem says about one of its own kinds of subject; the platform routes on the claim and never learns what the kind means.</summary>
 /// <param name="Kind">The ecosystem's own name for this kind, e.g. <c>eco:acme/profile</c>; opaque to the platform.</param>
-/// <param name="Aspects">The verbs this kind answers; a claimed verb must have a contribution behind it, checked at resolve rather than at use.</param>
+/// <param name="Aspects">The verbs this kind answers; a claimed verb must have a contribution behind it, checked when the platform resolves its provider rather than at declaration.</param>
 /// <param name="DisplayName">What a human should see; a localization key or a literal.</param>
 public sealed record SubjectKindDeclaration(
     string Kind,
@@ -44,12 +44,6 @@ public static class VocabularyPoints
     /// <summary>Every subject kind the platform knows, one contribution per kind; only the aspect list is read.</summary>
     public static readonly ExtensionPointId SubjectKinds = new("re.vocab/subject-kinds");
 
-    /// <summary>Implementations of a verb, contributed per subject kind; a plugin bound here serves every ecosystem that claims the verb, including later ones.</summary>
-    public static readonly ExtensionPointId AspectProviders = new("re.vocab/aspect-providers");
-
     /// <summary>Where each ecosystem needs to reach outside the machine, one contribution per prefix; read to ask for consent, and again to grant it. Declaring a source buys nothing on its own - a surface still has to be told yes.</summary>
     public static readonly ExtensionPointId Sources = new("re.vocab/sources");
-
-    /// <summary>Providers of subject-specific writable roots and protected subtrees; surfaces resolve these declarations instead of inventing storage layouts.</summary>
-    public static readonly ExtensionPointId StorageBoundaries = new("re.vocab/storage-boundaries");
 }

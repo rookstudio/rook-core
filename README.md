@@ -2,10 +2,10 @@
 
 The **SDK** half of [Rook]: the frozen ABI, the contract packages, and the conformance
 host a plugin author compiles against — and nothing else. The **app** half (the extension-point
-broker, the CLI surface, the `rl` executable) lives in the sibling `launcher/` repository, which
+broker, the CLI surface, the `rl` executable) lives in the sibling `rook/` repository, which
 consumes these packages by nupkg on publish and by project reference in development.
 
-[Rook]: ../launcher
+[Rook]: ../rook
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/net-10.0-512BD4.svg)](Directory.Build.props)

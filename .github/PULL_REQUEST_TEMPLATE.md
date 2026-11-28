@@ -14,8 +14,8 @@ What does this PR do, and why? Link the issue it closes, if any.
 
 ## Testing
 
-- [ ] `./gate.sh` is green (build, both suites, skip baseline)
+- [ ] `./gate.sh` is green (build, all approval suites, skip baseline)
 
 ## Notes
 
-A skip count change, a budget change, or a canon edit is a separate commit with its own reason.
+A skip count change or a canon edit is a separate commit with its own reason.

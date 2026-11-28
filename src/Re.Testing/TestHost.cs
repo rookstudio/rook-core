@@ -298,9 +298,6 @@ internal sealed class StubPluginBuilder : IPluginBuilder
             _commands[new CommandId(attr.Id)] = typeof(TCommand);
     }
 
-    public void AddService<TService, TImplementation>() where TImplementation : class, TService
-        => Services.AddSingleton(typeof(TService), typeof(TImplementation));
-
     public IComponentBuilder<TComponent> Component<TComponent>() where TComponent : class
         => new NoopComponentBuilder<TComponent>();
 }

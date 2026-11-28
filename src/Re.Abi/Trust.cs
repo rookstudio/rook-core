@@ -35,6 +35,7 @@ public enum ContributionVerdict
     Superseded
 }
 
-/// <summary>Diagnostic verdict for one contribution of one plugin; basis for <c>rl plugins doctor</c>.</summary>
+/// <summary>Diagnostic verdict for one contribution of one plugin; basis for <c>rl plugin list</c>
+/// and <c>rl doctor</c>.</summary>
 public sealed record ContributionStatus(
     ExtensionPointId Point, PluginId Source, ContributionVerdict Verdict, string? Reason);

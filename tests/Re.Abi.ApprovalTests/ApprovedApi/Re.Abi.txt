@@ -89,24 +89,6 @@ namespace Re.Abi
         public Re.Abi.Ordering Ordering { get; init; }
         public Re.Abi.WireMode Wire { get; init; }
     }
-    public abstract class HookResult<T> : System.IEquatable<Re.Abi.HookResult<T>>
-    {
-        public sealed class Continue : Re.Abi.HookResult<T>, System.IEquatable<Re.Abi.HookResult<T>.Continue>
-        {
-            public Continue() { }
-        }
-        public sealed class Replace : Re.Abi.HookResult<T>, System.IEquatable<Re.Abi.HookResult<T>.Replace>
-        {
-            public Replace(T Value) { }
-            public T Value { get; init; }
-        }
-        public sealed class Veto : Re.Abi.HookResult<T>, System.IEquatable<Re.Abi.HookResult<T>.Veto>
-        {
-            public Veto(string Code, string Message) { }
-            public string Code { get; init; }
-            public string Message { get; init; }
-        }
-    }
     public interface IActivationContext
     {
         System.Collections.Generic.IReadOnlyList<Re.Abi.ContributionStatus> Diagnostics { get; }
@@ -155,10 +137,6 @@ namespace Re.Abi
         Re.Abi.ExtensionPointId Id { get; }
         bool TryGetSingle(out Re.Abi.Contribution<TContribution>? only);
     }
-    public interface IHook<T>
-    {
-        System.Threading.Tasks.ValueTask<Re.Abi.HookResult<T>> InvokeAsync(T input, Re.Abi.IExecutionContext context, System.Threading.CancellationToken ct);
-    }
     public interface IImport<TService>
         where TService :  class
     {
@@ -188,8 +166,6 @@ namespace Re.Abi
         Re.Abi.PluginId Id { get; }
         void AddCommand<TCommand, TIn, TOut>()
             where TCommand : Re.Abi.ICommand<TIn, TOut>;
-        void AddService<TService, TImplementation>()
-            where TImplementation :  class, TService;
         Re.Abi.IComponentBuilder<TComponent> Component<TComponent>()
             where TComponent :  class;
         void Contribute<TContribution>(Re.Abi.ExtensionPointId id, System.Func<System.IServiceProvider, TContribution> factory, Re.Abi.ContributionMeta? meta = null);

@@ -1,11 +1,10 @@
 # SDK canon: the frozen surfaces and the rules that keep them frozen
 
 **The operative copy, versioned with the code.** This repository is the SDK: everything a plugin
-author compiles against, and nothing else. The project corpus (`architecture.md`,
-`target-and-path.md`, `validation.md`) lives outside both repositories; what the code cites and the
-gate enforces is written down here.
+author compiles against, and nothing else. The ADRs and this document are the canonical record;
+historical paths such as `launcher/` and `launcher-core/` in ADRs predate the repository split.
 
-**Direction rule.** `launcher-core` never references `launcher`.
+**Direction rule.** `rook-core` never references `rook`.
 
 **Contract-package rule.** Interfaces, records and static point declarations only — zero
 implementation. A contracts package with behaviour becomes a version every plugin must agree on.
@@ -14,7 +13,7 @@ implementation. A contracts package with behaviour becomes a version every plugi
 
 | Package | Today | Lock |
 |---|---|---|
-| `Re.Abi` | 42 exported types (39 top-level + 3 nested `HookResult<T>` variants) | approved API file, domain-word grep |
+| `Re.Abi` | 38 exported types | approved API file, domain-word grep |
 | `Re.Kernel.Contracts` | 14 | approved API file, domain grep, closed enums, wire round-trip |
 | `Re.Contracts.Commands` | — | approved API file |
 | `Re.Vocab.Core` | — | no lock by design: the vocabulary grows by publishing a package, `AspectId` is a string, not an enum (ADR 0005) |
@@ -90,7 +89,7 @@ An ADR is not rewritten when reality moves past it; it gets a dated amendment no
 
 ## The gate
 
-`./gate.sh` is the single authority on green: build with warnings as errors, both suites, and the
-skip count held to a recorded baseline **in both directions** — a new skip is an undecided
+`./gate.sh` is the single authority on green: build with warnings as errors, all approval suites,
+and the skip count held to a recorded baseline **in both directions** — a new skip is an undecided
 obligation, a vanished skip is a deleted one. The application's `gate.sh` runs this script first
 and refuses to call itself green over a red SDK.

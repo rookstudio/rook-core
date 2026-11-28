@@ -1,4 +1,4 @@
-# Contributing to launcher-core
+# Contributing to Rook Core
 
 Thanks for wanting to help. This repository is the SDK: everything a plugin author compiles
 against. That shapes every rule below — most of all the frozen-surface rules.
@@ -6,8 +6,8 @@ against. That shapes every rule below — most of all the frozen-surface rules.
 ## Getting set up
 
 ```bash
-git clone <this repository> launcher-core
-cd launcher-core
+git clone <this repository> rook-core
+cd rook-core
 ./gate.sh
 ```
 
@@ -15,14 +15,14 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0); `
 pins `10.0.100` with `rollForward: latestFeature`, so any 10.0.1xx SDK works. The repository is
 net10.0-only — that is deliberate, not an oversight; please do not send multi-targeting PRs.
 
-The app (`launcher/`) is a sibling repository that references this one; clone them side by side
+The app (`rook/`) is a sibling repository that references this one; clone them side by side
 if you work across both. Nothing here references it, and a PR that adds such a reference will be
 refused.
 
 ## The gate
 
 `./gate.sh` is the single authority on green, and CI runs exactly it. It builds with
-`TreatWarningsAsErrors`, runs both suites, and checks the **skip count** against a recorded
+`TreatWarningsAsErrors`, runs all approval suites, and checks the **skip count** against a recorded
 baseline in both directions: a new skip means a promise was parked without a decision, and a
 vanished skip means a parked promise was deleted rather than kept. `PendingInvariants`-style
 skips live in the app repository; here the baseline is 0 and stays 0.
@@ -35,8 +35,8 @@ and both have different fixes.
 ## Frozen surfaces
 
 `Re.Abi` and `Re.Kernel.Contracts` are locked: approval tests against recorded files in
-`tests/*/ApprovedApi/`, type budgets (45 and 15), a domain-word grep, and closed enums. A public
-API change fails CI until the approved file is deliberately updated:
+`tests/*/ApprovedApi/`, a domain-word grep, and closed enums. A public API change fails CI until the
+approved file is deliberately updated:
 
 ```bash
 UPDATE_API_APPROVALS=1 dotnet test tests/Re.Abi.ApprovalTests
@@ -60,7 +60,7 @@ package. The vocabulary grows by publishing a package, never by editing a frozen
   implementation.
 - One commit = one logical change, `type(scope): imperative description` (see `AGENTS.md` for
   the full convention). No "wip", no "fix test".
-- Main branch is `master`; slice work on short kebab-case branches, merged after a green gate.
+- Main branch is `main`; slice work on short kebab-case branches, merged after a green gate.
 
 ## Reporting problems
 

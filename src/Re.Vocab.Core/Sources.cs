@@ -9,7 +9,7 @@ namespace Re.Vocab.Core;
 /// <param name="Kind">The effect family this source belongs to, e.g. <c>net</c>; the same string a
 /// step's <c>Effect</c> carries, so a grant and a step meet on one word.</param>
 /// <param name="Prefix">Opaque address prefix the ecosystem needs, e.g.
-/// <c>https://libraries.minecraft.net/</c>. Compared by prefix on a separator boundary, never
+/// <c>https://cdn.example/</c>. Compared by prefix on a separator boundary, never
 /// parsed: the platform learns no scheme, host or path grammar from it. A trailing separator is what
 /// makes a prefix cover a subtree rather than one exact address.</param>
 /// <param name="Purpose">Why, in the ecosystem's own words, surfaced verbatim next to the prefix
