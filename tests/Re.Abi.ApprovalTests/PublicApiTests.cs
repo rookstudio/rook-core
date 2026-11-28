@@ -73,10 +73,10 @@ public class PublicApiTests
     }
 
     [Fact]
-    public void DomainProbe_WireModeAndReLauncher_AreNotCaught()
+    public void DomainProbe_WireModeAndProductName_AreNotCaught()
     {
-        // Reverse probe: 'Mode' is not the token 'mod', and 'ReLauncher' is a product name, not 'launch'/'loader'.
-        FindDomainViolations(new[] { "WireMode", "ReLauncher" }, Array.Empty<string>())
+        // Reverse probe: 'Mode' is not the token 'mod', and 'Rook' is a product name, not 'launch'/'loader'.
+        FindDomainViolations(new[] { "WireMode", "Rook" }, Array.Empty<string>())
             .Should().BeEmpty("wire-transport mode and product name are not domain leaks");
     }
 

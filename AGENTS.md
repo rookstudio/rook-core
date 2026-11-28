@@ -1,4 +1,4 @@
-# ReLauncherEx launcher-core — development conventions
+# Rook Core — development conventions
 
 Rules for humans and agents working in `launcher-core/` (a git repository). This is the core of the
 plugin platform: the frozen ABI, the contract packages, and the conformance host. It NEVER depends
@@ -31,7 +31,7 @@ by nupkg on publish, by project-ref in development.
   code; the app's gate runs it first and will not go green over a red SDK.
 - `dotnet build` — 0 warning / 0 error (TreatWarningsAsErrors).
 - `dotnet test` — no regressions; approval tests must not turn red without an ABI change.
-- Working directory: `/home/hoshi/Projects/ReLauncherEx/launcher-core/`.
+- Working directory: `launcher-core/`.
 
 ## Git: semantic commits
 
