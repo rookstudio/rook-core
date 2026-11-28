@@ -116,6 +116,15 @@ public enum Emphasis
     Muted,
 }
 
+/// <summary>A pixel rectangle inside a raster image, in image coordinates. It is how a producer
+/// says "this part is the face" without the surface knowing the image format: a surface samples the
+/// region, a surface that ignores crops draws the whole image.</summary>
+/// <param name="X">Left edge in pixels.</param>
+/// <param name="Y">Top edge in pixels.</param>
+/// <param name="Width">Region width in pixels; must be positive.</param>
+/// <param name="Height">Region height in pixels; must be positive.</param>
+public sealed record ImageCrop(int X, int Y, int Width, int Height);
+
 /// <summary>A reference to an image a surface may render inline (a terminal as coloured cells, a GUI
 /// as a bitmap) or ignore entirely. The bytes are addressed by <paramref name="Source"/>, never
 /// embedded, so the vocabulary carries no image codec and a surface that cannot draw simply skips
@@ -135,13 +144,20 @@ public sealed record ImageRef(ImageRole Role, string Source)
     /// surface that frames may give the image its own titled sub-panel beside the detail, while a
     /// surface that ignores images ignores this too. Null for an uncaptioned image.</summary>
     public string? Caption { get; init; }
+
+    /// <summary>The region a producer wants the surface to show, or null for the whole image. A
+    /// game that knows its avatar atlas (a face at a fixed offset in a skin) supplies it here; the
+    /// surface stays format-neutral and only samples pixels.</summary>
+    public ImageCrop? Crop { get; init; }
 }
 
 /// <summary>What an image depicts. Neutral of any ecosystem: a surface maps a role to a concrete
-/// renderer (an avatar may be head-cropped, an icon drawn whole) as its own policy.</summary>
+/// renderer (an avatar may use the producer's <see cref="ImageRef.Crop"/>, an icon drawn whole) as
+/// its own policy.</summary>
 public enum ImageRole
 {
-    /// <summary>A portrait of a person or account — drawn as a head/face crop.</summary>
+    /// <summary>A portrait of a person or account — a surface may crop to the producer's face
+    /// region or centre-crop when none is given.</summary>
     Avatar,
 
     /// <summary>A square icon standing for a thing (an instance, a pack).</summary>
