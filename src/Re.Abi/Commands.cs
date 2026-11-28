@@ -62,6 +62,11 @@ public sealed class CommandAttribute : Attribute
     /// check and does not replace the command's own flags; it is a machine-discoverable evidence
     /// seam for generated forms.</summary>
     public string? Preflight { get; set; }
+
+    /// <summary>Name of the typed payload this command returns in its machine result, or null when
+    /// it returns only flat fields. The module owns the name; the host only carries it into the
+    /// command catalog so a surface can pick a renderer without a central game list.</summary>
+    public string? PayloadType { get; set; }
 }
 
 /// <summary>Maturity of a command.</summary>
