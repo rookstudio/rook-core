@@ -77,7 +77,8 @@ Rules:
   advisory without it; to admit a FIELD, name the kernel invariant that reads it. Refusals are
   recorded too (ADR 0003).
 - **Contract packages**: interfaces/records/static points only, zero implementation (§12.3).
-- **`Re.Host` is invisible to plugins** (hard-lint §3). A plugin references only contract packages.
+- **Core contracts never reference `Re.Host`.** The app SDK may bundle host services for trusted
+  module authors; `rook-core` stays contract-only and has no host dependency.
 - Wire-first: immutable positional records, no setters, CancellationToken in async.
 
 ## Project docs

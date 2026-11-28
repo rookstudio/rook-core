@@ -8,12 +8,7 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <MinVerTagPrefix>v</MinVerTagPrefix>
-    <MinVerDefaultPreReleaseIdentifiers>preview.0</MinVerDefaultPreReleaseIdentifiers>
-    <!-- Fresh repositories have no v-prefixed tag yet; keep the zero-warning invariant. -->
-    <NoWarn>$(NoWarn);MINVER1001</NoWarn>
+    <Version>1.0.0</Version>
+    <PackageVersion>1.0.0</PackageVersion>
   </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="MinVer" PrivateAssets="all" />
-  </ItemGroup>
 </Project>

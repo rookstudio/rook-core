@@ -41,9 +41,8 @@ package is net10.0-only and stays that way.
 
 ## Versioning
 
-Versions come from [MinVer](https://github.com/adamralph/minver) over the git history: tag `v*`
-for releases, previews otherwise. The repository has no release tags yet; the first one is a
-deliberate act, not a leftover.
+The repository is at the first stable version, `1.0.0`. Every assembly, contract and package uses
+that version; a later release changes it deliberately.
 
 ## Contributing
 
