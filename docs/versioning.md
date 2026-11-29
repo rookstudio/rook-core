@@ -1,8 +1,8 @@
 # Versioning and compatibility
 
 Two independent numbers govern a module, and neither is a package version. `ModuleContract` lives
-in the app repository (`rook/src/Re.Module.Sdk/ModuleContracts.cs`); this page records the rule the
-two repositories share.
+in the app repository (`rook/src/Re.Module.Contracts/ModuleContracts.cs`); this page records the
+rule the two repositories share.
 
 ## `ModuleContract.Version` — the assembly contract
 
