@@ -66,10 +66,13 @@ esac
 
 step 'english-only content'
 # A rule about prose is the easiest rule to forget, so it is mechanical: no Cyrillic in a tracked
-# file. Other non-ASCII is deliberate and stays — this script prints » and the docs quote §7.1.
+# file. Other non-ASCII is deliberate and stays — this script prints » and some docs quote
+# section names. Binary assets are skipped: an icon can contain any byte sequence.
 if git rev-parse --git-dir >/dev/null 2>&1; then
-    if offenders=$(git ls-files -z | xargs -0 grep -lP '[\x{0400}-\x{04FF}]' 2>/dev/null) &&
-       [ -n "$offenders" ]; then
+    # `xargs` returns non-zero when any grep finds nothing, which is almost every file; capturing
+    # that status in an `if` would disable the check. Collect first, decide on the collected list.
+    offenders=$(git ls-files -z | xargs -0 grep -IlP '[\x{0400}-\x{04FF}]' 2>/dev/null || true)
+    if [ -n "$offenders" ]; then
         fail "Cyrillic in tracked files (repository content is English):
 $offenders"
     fi
