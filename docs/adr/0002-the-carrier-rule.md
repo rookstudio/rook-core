@@ -18,7 +18,7 @@ Admission criterion for a FIELD: *name the kernel invariant that reads it.*
 Nothing else gets in. Taxonomies, right kinds, cost units and diagnostic classes are data
 (schemas); hence `Effect.Kind` and `Diagnostic.Code` are strings, not enums.
 
-Admitted, with the invariant each makes enforceable (numbering per architecture §7.1):
+Admitted, with the invariant each makes enforceable (numbering per the pre-split architecture document, section 7.1):
 
 | Type | Invariant |
 |---|---|

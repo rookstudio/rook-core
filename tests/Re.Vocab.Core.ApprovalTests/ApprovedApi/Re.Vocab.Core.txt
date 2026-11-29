@@ -1,0 +1,291 @@
+[assembly: System.Reflection.AssemblyMetadata("RepositoryUrl", "https://github.com/rookstudio/rook-core")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETCoreApp,Version=v10.0", FrameworkDisplayName=".NET 10.0")]
+namespace Re.Vocab.Core
+{
+    public readonly struct AspectId : System.IEquatable<Re.Vocab.Core.AspectId>
+    {
+        public AspectId(string Value) { }
+        public string Value { get; init; }
+        public override string ToString() { }
+    }
+    public static class Aspects
+    {
+        public static readonly Re.Vocab.Core.AspectId Enumerable;
+        public static readonly Re.Vocab.Core.AspectId Launchable;
+        public static readonly Re.Vocab.Core.AspectId Presentable;
+        public static readonly Re.Vocab.Core.AspectId Reconcilable;
+        public static readonly Re.Vocab.Core.AspectId Snapshotable;
+    }
+    public sealed class CardsSection : Re.Vocab.Core.PresentationSection, System.IEquatable<Re.Vocab.Core.CardsSection>
+    {
+        public CardsSection(System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentedCard> Cards) { }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentedCard> Cards { get; init; }
+    }
+    public enum Custody
+    {
+        Owned = 0,
+        Borrowed = 1,
+        Foreign = 2,
+    }
+    public enum Emphasis
+    {
+        Neutral = 0,
+        Positive = 1,
+        Accent = 2,
+        Info = 3,
+        Warning = 4,
+        Negative = 5,
+        Muted = 6,
+    }
+    public sealed class EnumerationEntry : System.IEquatable<Re.Vocab.Core.EnumerationEntry>
+    {
+        public EnumerationEntry(string Id, string DisplayName, string? Detail = null) { }
+        public string? Detail { get; init; }
+        public string DisplayName { get; init; }
+        public string Id { get; init; }
+    }
+    public sealed class EnumerationPage : System.IEquatable<Re.Vocab.Core.EnumerationPage>
+    {
+        public EnumerationPage(System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.EnumerationEntry> Entries, string? NextCursor = null) { }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.EnumerationEntry> Entries { get; init; }
+        public string? NextCursor { get; init; }
+    }
+    public sealed class EnumerationRequest : System.IEquatable<Re.Vocab.Core.EnumerationRequest>
+    {
+        public EnumerationRequest(string? Cursor = null, int Limit = 50) { }
+        public string? Cursor { get; init; }
+        public int Limit { get; init; }
+    }
+    public sealed class FieldsSection : Re.Vocab.Core.PresentationSection, System.IEquatable<Re.Vocab.Core.FieldsSection>
+    {
+        public FieldsSection(System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentedField> Fields) { }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentedField> Fields { get; init; }
+    }
+    public interface ICommandOutcome
+    {
+        bool Succeeded { get; }
+    }
+    public interface IEnumerableSubject
+    {
+        System.Threading.Tasks.Task<Re.Vocab.Core.EnumerationPage> EnumerateAsync(Re.Vocab.Core.EnumerationRequest request, System.Threading.CancellationToken ct);
+    }
+    public interface ILaunchable
+    {
+        System.Threading.Tasks.Task<Re.Vocab.Core.LaunchDescription> DescribeAsync(Re.Abi.EntityRef subject, Re.Vocab.Core.LaunchRequest request, System.Threading.CancellationToken ct);
+        System.Threading.Tasks.Task<Re.Kernel.Contracts.ProcessOutcome> StartAsync(Re.Abi.EntityRef subject, Re.Vocab.Core.LaunchRequest request, Re.Vocab.Core.LaunchDescription approved, Re.Kernel.Contracts.IProcessStarter starter, System.Threading.CancellationToken ct);
+    }
+    public interface IPresentable
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.SettingField>> DescribeAsync(Re.Abi.EntityRef subject, System.Threading.CancellationToken ct);
+    }
+    public interface IPresentableResult
+    {
+        System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.ResultField> Describe();
+    }
+    public interface IReconcilable
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PlannedStep>> PlanAsync(Re.Abi.EntityRef subject, System.Threading.CancellationToken ct);
+    }
+    public interface IRichlyPresentable
+    {
+        Re.Vocab.Core.PresentationView Present();
+    }
+    public interface ISnapshotable
+    {
+        System.Threading.Tasks.Task<Re.Vocab.Core.SnapshotPlan> DescribeAsync(Re.Abi.EntityRef subject, System.Threading.CancellationToken ct);
+    }
+    public interface IStorageBoundaryProvider
+    {
+        System.Threading.Tasks.Task<Re.Vocab.Core.StorageBoundaryDeclaration> DescribeAsync(Re.Abi.EntityRef subject, System.Threading.CancellationToken ct);
+    }
+    public sealed class ImageCrop : System.IEquatable<Re.Vocab.Core.ImageCrop>
+    {
+        public ImageCrop(int X, int Y, int Width, int Height) { }
+        public int Height { get; init; }
+        public int Width { get; init; }
+        public int X { get; init; }
+        public int Y { get; init; }
+    }
+    public sealed class ImageRef : System.IEquatable<Re.Vocab.Core.ImageRef>
+    {
+        public ImageRef(Re.Vocab.Core.ImageRole Role, string Source) { }
+        public string? Caption { get; init; }
+        public Re.Vocab.Core.ImageCrop? Crop { get; init; }
+        public string? FallbackSeed { get; init; }
+        public Re.Vocab.Core.ImageRole Role { get; init; }
+        public string Source { get; init; }
+    }
+    public enum ImageRole
+    {
+        Avatar = 0,
+        Icon = 1,
+        Emblem = 2,
+        Generic = 3,
+    }
+    public sealed class LaunchDescription : System.IEquatable<Re.Vocab.Core.LaunchDescription>
+    {
+        public LaunchDescription(string Executable, System.Collections.Generic.IReadOnlyList<string> Arguments, string WorkingArea, System.Collections.Generic.IReadOnlyDictionary<string, string> Areas, System.Collections.Generic.IReadOnlyDictionary<string, Re.Abi.SecretRef> Secrets, Re.Kernel.Contracts.ProcessOwnership Ownership, string? Caveat, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PreLaunch = null, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PostExit = null) { }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Areas { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> Arguments { get; init; }
+        public string? Caveat { get; init; }
+        public string Executable { get; init; }
+        public Re.Kernel.Contracts.ProcessOwnership Ownership { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PostExit { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PreLaunch { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, Re.Abi.SecretRef> Secrets { get; init; }
+        public string WorkingArea { get; init; }
+    }
+    public sealed class LaunchHook : System.IEquatable<Re.Vocab.Core.LaunchHook>
+    {
+        public LaunchHook(string Label, string Executable, System.Collections.Generic.IReadOnlyList<string> Arguments, string WorkingArea, System.Collections.Generic.IReadOnlyDictionary<string, string> Areas, System.Collections.Generic.IReadOnlyDictionary<string, string> Environment) { }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Areas { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> Arguments { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Environment { get; init; }
+        public string Executable { get; init; }
+        public string Label { get; init; }
+        public string WorkingArea { get; init; }
+    }
+    public sealed class LaunchRequest : System.IEquatable<Re.Vocab.Core.LaunchRequest>
+    {
+        public LaunchRequest(string? Identity, string? ExecutableTarget = null, bool Offline = false) { }
+        public string? ExecutableTarget { get; init; }
+        public string? Identity { get; init; }
+        public bool Offline { get; init; }
+    }
+    public sealed class PlannedStep : System.IEquatable<Re.Vocab.Core.PlannedStep>
+    {
+        public PlannedStep(Re.Kernel.Contracts.StepEnvelope Step, System.Collections.Generic.IReadOnlyDictionary<string, string> Expected) { }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Expected { get; init; }
+        public Re.Kernel.Contracts.StepEnvelope Step { get; init; }
+    }
+    public abstract class PresentationSection : System.IEquatable<Re.Vocab.Core.PresentationSection>
+    {
+        protected PresentationSection() { }
+        public string? Title { get; init; }
+    }
+    public sealed class PresentationView : System.IEquatable<Re.Vocab.Core.PresentationView>
+    {
+        public PresentationView(System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentationSection> Sections) { }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentationSection> Sections { get; init; }
+        public static Re.Vocab.Core.PresentationView Detail(string? title, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentedField> fields) { }
+    }
+    public sealed class PresentedCard : System.IEquatable<Re.Vocab.Core.PresentedCard>
+    {
+        public PresentedCard(string Title, Re.Vocab.Core.ImageRef? Image, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentedField> Fields) { }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentedField> Fields { get; init; }
+        public Re.Vocab.Core.ImageRef? Image { get; init; }
+        public string Title { get; init; }
+        public Re.Vocab.Core.Emphasis TitleEmphasis { get; init; }
+    }
+    public sealed class PresentedField : System.IEquatable<Re.Vocab.Core.PresentedField>
+    {
+        public PresentedField(string Label, Re.Vocab.Core.PresentedValue Value) { }
+        public string Label { get; init; }
+        public Re.Vocab.Core.PresentedValue Value { get; init; }
+        public static Re.Vocab.Core.PresentedField Of(string label, string? value) { }
+        public static Re.Vocab.Core.PresentedField Of(string label, string? value, Re.Vocab.Core.Emphasis emphasis) { }
+    }
+    public readonly struct PresentedValue : System.IEquatable<Re.Vocab.Core.PresentedValue>
+    {
+        public PresentedValue(string? Text, Re.Vocab.Core.Emphasis Emphasis = 0) { }
+        public Re.Vocab.Core.Emphasis Emphasis { get; init; }
+        public Re.Vocab.Core.ImageRef? Image { get; init; }
+        public string? Text { get; init; }
+    }
+    public static class Promise
+    {
+        public static string Of(System.ReadOnlySpan<byte> content) { }
+        public static string Published(string algorithm, string hex) { }
+    }
+    public readonly struct Promises : System.IEquatable<Re.Vocab.Core.Promises>
+    {
+        public Promises(Re.Vocab.Core.Custody Custody, Re.Vocab.Core.Verification Verification) { }
+        public bool ByteRollback { get; }
+        public string? Caveat { get; }
+        public Re.Vocab.Core.Custody Custody { get; init; }
+        public bool Deduplicable { get; }
+        public bool Deletable { get; }
+        public bool DriftDetectable { get; }
+        public Re.Vocab.Core.Verification Verification { get; init; }
+    }
+    public readonly struct ResultField : System.IEquatable<Re.Vocab.Core.ResultField>
+    {
+        public ResultField(string Label, string? Value) { }
+        public string Label { get; init; }
+        public string? Value { get; init; }
+    }
+    public sealed class SealedSubtreeDeclaration : System.IEquatable<Re.Vocab.Core.SealedSubtreeDeclaration>
+    {
+        public SealedSubtreeDeclaration(string Kind, string Prefix, string Reason, Re.Vocab.Core.Custody Custody) { }
+        public Re.Vocab.Core.Custody Custody { get; init; }
+        public string Kind { get; init; }
+        public string Prefix { get; init; }
+        public string Reason { get; init; }
+    }
+    public sealed class SettingField : System.IEquatable<Re.Vocab.Core.SettingField>
+    {
+        public SettingField(string Name, string Type, string Label, string? Default, System.Collections.Generic.IReadOnlyList<string>? Choices, bool ReadOnly) { }
+        public System.Collections.Generic.IReadOnlyList<string>? Choices { get; init; }
+        public string? Default { get; init; }
+        public string Label { get; init; }
+        public string Name { get; init; }
+        public bool ReadOnly { get; init; }
+        public string Type { get; init; }
+    }
+    public sealed class SnapshotPlan : System.IEquatable<Re.Vocab.Core.SnapshotPlan>
+    {
+        public SnapshotPlan(System.Collections.Generic.IReadOnlyList<string> Targets, Re.Vocab.Core.Promises Promises, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Target",
+                "Reason"})] System.Collections.Generic.IReadOnlyList<System.ValueTuple<string, string>> Excluded) { }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Target",
+                "Reason"})]
+        public System.Collections.Generic.IReadOnlyList<System.ValueTuple<string, string>> Excluded { get; init; }
+        public Re.Vocab.Core.Promises Promises { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> Targets { get; init; }
+    }
+    public sealed class SourceDeclaration : System.IEquatable<Re.Vocab.Core.SourceDeclaration>
+    {
+        public SourceDeclaration(string Kind, string Prefix, string Purpose) { }
+        public string Kind { get; init; }
+        public string Prefix { get; init; }
+        public string Purpose { get; init; }
+    }
+    public sealed class StorageBoundaryDeclaration : System.IEquatable<Re.Vocab.Core.StorageBoundaryDeclaration>
+    {
+        public StorageBoundaryDeclaration(System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.WritableRootDeclaration> WritableRoots, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.SealedSubtreeDeclaration> SealedSubtrees) { }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.SealedSubtreeDeclaration> SealedSubtrees { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.WritableRootDeclaration> WritableRoots { get; init; }
+    }
+    public sealed class SubjectKindDeclaration : System.IEquatable<Re.Vocab.Core.SubjectKindDeclaration>
+    {
+        public SubjectKindDeclaration(string Kind, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.AspectId> Aspects, string DisplayName) { }
+        public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.AspectId> Aspects { get; init; }
+        public string DisplayName { get; init; }
+        public string Kind { get; init; }
+    }
+    public sealed class TableSection : Re.Vocab.Core.PresentationSection, System.IEquatable<Re.Vocab.Core.TableSection>
+    {
+        public TableSection(System.Collections.Generic.IReadOnlyList<string> Columns, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentedValue>> Rows) { }
+        public System.Collections.Generic.IReadOnlyList<string> Columns { get; init; }
+        public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.PresentedValue>> Rows { get; init; }
+    }
+    public enum Verification
+    {
+        ByteExact = 0,
+        RevisionToken = 1,
+        None = 2,
+    }
+    public static class VocabularyPoints
+    {
+        public static readonly Re.Abi.ExtensionPointId Sources;
+        public static readonly Re.Abi.ExtensionPointId SubjectKinds;
+    }
+    public sealed class WritableRootDeclaration : System.IEquatable<Re.Vocab.Core.WritableRootDeclaration>
+    {
+        public WritableRootDeclaration(string Kind, string Target, Re.Vocab.Core.Custody Custody) { }
+        public Re.Vocab.Core.Custody Custody { get; init; }
+        public string Kind { get; init; }
+        public string Target { get; init; }
+    }
+}
