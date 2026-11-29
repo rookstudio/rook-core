@@ -11,5 +11,6 @@
     <Project Path="tests/Re.Abi.ApprovalTests/Re.Abi.ApprovalTests.csproj" />
     <Project Path="tests/Re.Contracts.Commands.ApprovalTests/Re.Contracts.Commands.ApprovalTests.csproj" />
     <Project Path="tests/Re.Kernel.Contracts.ApprovalTests/Re.Kernel.Contracts.ApprovalTests.csproj" />
+    <Project Path="tests/Re.Vocab.Core.ApprovalTests/Re.Vocab.Core.ApprovalTests.csproj" />
   </Folder>
 </Solution>

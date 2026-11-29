@@ -3,9 +3,11 @@
 # slice; CI, when a remote exists, runs exactly this and nothing of its own.
 #
 # What it holds that `dotnet test` alone does not: the SKIP COUNT against a recorded baseline, in
-# BOTH directions. A new skip means a promise was parked without a decision; a vanished skip means a
-# parked promise was deleted rather than kept, which is the one edit the invariant files forbid.
-# Changing the baseline is therefore a commit, reviewable on its own.
+# BOTH directions, and the TEST COUNT against a checked-in floor. A new skip means a promise was
+# parked without a decision; a vanished skip means a parked promise was deleted rather than kept,
+# which is the one edit the invariant files forbid. A suite that discovers nothing satisfies a skip
+# baseline trivially, so a zero count is its own failure. Changing either number is therefore a
+# commit, reviewable on its own.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -14,8 +16,53 @@ cd "$(dirname "$0")"
 # only when the mechanism arrived and the test turned green on its own.
 EXPECTED_SKIPS=0
 
+# The checked-in floor for how many tests must run. A repository with zero tests — or one whose test
+# projects silently stopped being discovered — must fail here rather than report green. Raise it
+# when tests are added; lower it only in a commit that names the deleted tests and says why.
+MIN_TESTS=18
+
 fail() { printf '\n\033[31mGATE FAILED\033[0m — %s\n' "$1" >&2; exit 1; }
 step() { printf '\n\033[1m» %s\033[0m\n' "$1"; }
+
+enforce_skip_baseline() {
+    [ "$1" -eq "$2" ] || fail \
+      "skip count is $1, baseline is $2. A new skip needs a recorded reason; a
+      missing one needs proof the mechanism arrived. Change EXPECTED_SKIPS in its own commit."
+}
+
+enforce_test_floor() {
+    # $1 = observed test total, $2 = checked-in floor.
+    [ "$1" -gt 0 ] || fail \
+      'the suite ran zero tests — a gate with nothing to run must never report green'
+    [ "$1" -ge "$2" ] || fail \
+      "test count is $1, floor is $2. A suite that shrank or vanished must not report green;
+      restore the tests or lower MIN_TESTS in a commit that explains the deletion."
+}
+
+case "${1:-}" in
+    --probe-skip-baseline)
+        if (enforce_skip_baseline 0 1) >/dev/null 2>&1; then
+            fail 'skip-baseline self-check accepted unequal counts'
+        fi
+        printf 'skip-baseline self-check rejected unequal counts\n'
+        exit 0
+        ;;
+    --probe-test-baseline)
+        if (enforce_test_floor 0 "$MIN_TESTS") >/dev/null 2>&1; then
+            fail 'test-baseline self-check accepted an empty suite'
+        fi
+        if (enforce_test_floor "$((MIN_TESTS - 1))" "$MIN_TESTS") >/dev/null 2>&1; then
+            fail 'test-baseline self-check accepted a count below the floor'
+        fi
+        printf 'test-baseline self-check rejected an empty suite and a dropped count\n'
+        exit 0
+        ;;
+    '')
+        ;;
+    *)
+        fail "unknown gate option: $1"
+        ;;
+esac
 
 step 'english-only content'
 # A rule about prose is the easiest rule to forget, so it is mechanical: no Cyrillic in a tracked
@@ -44,13 +91,35 @@ dotnet test --nologo --no-build 2>&1 | tee "$log" || fail 'tests'
 sum() { grep -oE "$1: *[0-9]+" "$log" | grep -oE '[0-9]+' | paste -sd+ - | bc || true; }
 skipped=$(sum Skipped)
 passed=$(sum Passed)
-[ -n "$skipped" ] && [ -n "$passed" ] ||
+total=$(sum Total)
+[ -n "$skipped" ] && [ -n "$passed" ] && [ -n "$total" ] ||
   fail 'no test summary found — the runner changed its output, so this script must be fixed rather
   than trusted: a gate that cannot read the result must never report green'
 
-step "result: ${passed} passed, ${skipped} skipped (baseline ${EXPECTED_SKIPS})"
-[ "$skipped" -eq "$EXPECTED_SKIPS" ] || fail \
-  "skip count is ${skipped}, baseline is ${EXPECTED_SKIPS}. A new skip needs a recorded reason; a
-  missing one needs proof the mechanism arrived. Change EXPECTED_SKIPS in its own commit."
+# An assembly that still prints a summary but ran no tests is the quietest hole of all: the global
+# total can stay above the floor while one package silently lost its coverage.
+assemblies=$(awk '/^(Passed|Failed|Skipped)!/ {
+    total = ""; name = "";
+    for (i = 1; i <= NF; i++) {
+        if ($i == "Total:") total = $(i + 1);
+        if ($i ~ /\.dll$/) name = $i;
+    }
+    gsub(/,/, "", total);
+    if (name != "" && total != "") print name "=" total;
+}' "$log")
+[ -n "$assemblies" ] ||
+  fail 'could not read per-assembly test totals — the runner changed its output format'
+while IFS='=' read -r assembly count; do
+    [ -n "$assembly" ] || continue
+    case "$count" in
+        ''|*[!0-9]*) fail "could not read the test total for ${assembly}: '$count'" ;;
+    esac
+    [ "$count" -gt 0 ] || fail "test assembly ${assembly} ran zero tests — fix discovery in that project"
+done <<< "$assemblies"
 
-printf '\n\033[32mGATE GREEN\033[0m — rook-core: %s passed, %s skipped\n' "$passed" "$skipped"
+step "result: ${passed} passed, ${skipped} skipped, ${total} total (skip baseline ${EXPECTED_SKIPS}, test floor ${MIN_TESTS})"
+enforce_skip_baseline "$skipped" "$EXPECTED_SKIPS"
+enforce_test_floor "$total" "$MIN_TESTS"
+
+printf '\n\033[32mGATE GREEN\033[0m — rook-core: %s passed, %s skipped, %s total\n' \
+  "$passed" "$skipped" "$total"

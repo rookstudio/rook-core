@@ -25,7 +25,9 @@ refused.
 `TreatWarningsAsErrors`, runs all approval suites, and checks the **skip count** against a recorded
 baseline in both directions: a new skip means a promise was parked without a decision, and a
 vanished skip means a parked promise was deleted rather than kept. `PendingInvariants`-style
-skips live in the app repository; here the baseline is 0 and stays 0.
+skips live in the app repository; here the baseline is 0 and stays 0. The gate also holds a
+**test-count floor** (`MIN_TESTS`) and fails when any assembly ran zero tests: a suite that
+discovers nothing must never report green.
 
 Run the gate before every commit that touches code. There is no such thing as a warning here —
 `CS1591` (missing XML docs on a public member) is a build error for every packable project. The
@@ -34,9 +36,11 @@ and both have different fixes.
 
 ## Frozen surfaces
 
-`Re.Abi` and `Re.Kernel.Contracts` are locked: approval tests against recorded files in
-`tests/*/ApprovedApi/`, a domain-word grep, and closed enums. A public API change fails CI until the
-approved file is deliberately updated:
+`Re.Abi`, `Re.Kernel.Contracts`, `Re.Contracts.Commands` and `Re.Vocab.Core` are locked: approval
+tests against recorded files in `tests/*/ApprovedApi/`. `Re.Abi` and `Re.Kernel.Contracts` also get
+a domain-word grep and closed enums; `Re.Vocab.Core` is review-only, because its exported names are
+the verbs the domain rule keeps out of the kernel (`docs/versioning.md`). A public API change fails
+CI until the approved file is deliberately updated:
 
 ```bash
 UPDATE_API_APPROVALS=1 dotnet test tests/Re.Abi.ApprovalTests
@@ -45,8 +49,8 @@ UPDATE_API_APPROVALS=1 dotnet test tests/Re.Abi.ApprovalTests
 Review the diff in `ApprovedApi/*.txt` and commit it alongside the change. If the change is a
 decision rather than an accident, it also needs an ADR in `docs/adr/` — including a refusal: a
 type that was considered and rejected is recorded too, so the same proposal is not re-litigated
-from scratch later. The budgets, the carrier rule, and the current state of every lock are in
-[docs/canon.md](docs/canon.md).
+from scratch later. The budgets, the carrier rule, the versioning rule, and the current state of
+every lock are in [docs/canon.md](docs/canon.md) and [docs/versioning.md](docs/versioning.md).
 
 New mechanism does not go into `Re.Abi` or `Re.Kernel.Contracts`; it goes into a sibling
 package. The vocabulary grows by publishing a package, never by editing a frozen enum.

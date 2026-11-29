@@ -32,8 +32,9 @@ the locks and the rules behind them are the
 ```
 
 The gate is the single authority on green: build with warnings as errors (`TreatWarningsAsErrors`),
-both test suites, and the skip count against a recorded baseline in both directions. Plain
-`dotnet build` / `dotnet test` work too — the gate is what a push is judged by.
+both test suites, the skip count against a recorded baseline in both directions, and a test-count
+floor (zero tests never pass). Plain `dotnet build` / `dotnet test` work too — the gate is what a
+push is judged by.
 
 Requirements: the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (`global.json`
 pins `10.0.100` with `rollForward: latestFeature`). `Re.Testing` is for test hosts; every other
@@ -42,7 +43,9 @@ package is net10.0-only and stays that way.
 ## Versioning
 
 The repository is at the first stable version, `1.0.0`. Every assembly, contract and package uses
-that version; a later release changes it deliberately.
+that version; a later release changes it deliberately. The module host contract is versioned
+separately by `ModuleContract.Version` and `minHostApi`; the rule is in
+[docs/versioning.md](docs/versioning.md).
 
 ## Contributing
 

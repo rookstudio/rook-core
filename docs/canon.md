@@ -16,7 +16,7 @@ implementation. A contracts package with behaviour becomes a version every plugi
 | `Re.Abi` | 38 exported types | approved API file, domain-word grep |
 | `Re.Kernel.Contracts` | 14 | approved API file, domain grep, closed enums, wire round-trip |
 | `Re.Contracts.Commands` | — | approved API file |
-| `Re.Vocab.Core` | — | no lock by design: the vocabulary grows by publishing a package, `AspectId` is a string, not an enum (ADR 0005) |
+| `Re.Vocab.Core` | — | approved API file, review-only: no domain grep, because its exported names are the verbs (launch, snapshot) the rule keeps out of the kernel (ADR 0005) |
 | `Re.Contracts.Games` | — | none; a noun contract predating ADR 0005, see the amendment below |
 | `Re.Testing` | — | none; the conformance bench, meant to change with the tests |
 
@@ -49,6 +49,13 @@ suite.
 An ADR is not rewritten when reality moves past it; it gets a dated amendment note.
 
 ## Amendments
+
+> **2026-11-29. `Re.Vocab.Core` gains a review-only approval lock.** The package had no lock on the
+> grounds that it grows by publishing. That stays true for `AspectId` values; the exported surface
+> is now held by `tests/Re.Vocab.Core.ApprovalTests`, so a change is a reviewed commit rather than a
+> side effect. No domain-word grep applies: the package's exported verbs are exactly the words that
+> rule keeps out of the kernel. Compatibility of the module host contract (`ModuleContract.Version`,
+> `minHostApi`) is recorded in [versioning.md](versioning.md).
 
 > **2026-09-07. Launch selections are vocabulary input, not kernel carriers.**
 > `LaunchRequest` carries an optional, non-secret identity from a surface to the selected
@@ -90,6 +97,7 @@ An ADR is not rewritten when reality moves past it; it gets a dated amendment no
 ## The gate
 
 `./gate.sh` is the single authority on green: build with warnings as errors, all approval suites,
-and the skip count held to a recorded baseline **in both directions** — a new skip is an undecided
-obligation, a vanished skip is a deleted one. The application's `gate.sh` runs this script first
-and refuses to call itself green over a red SDK.
+the skip count held to a recorded baseline **in both directions** — a new skip is an undecided
+obligation, a vanished skip is a deleted one — and a test-count floor that fails an empty or
+shrunken suite. The application's `gate.sh` runs this script first and refuses to call itself
+green over a red SDK.

@@ -27,8 +27,9 @@ by nupkg on publish, by project-ref in development.
 ## Build and test
 
 - `./gate.sh` — the single authority on green: build with warnings as errors, all approval suites,
-  skip count against its recorded baseline in both directions. Run before every commit that touches
-  code; the app's gate runs it first and will not go green over a red SDK.
+  skip count against its recorded baseline in both directions, and a test-count floor that fails a
+  zero-test or shrunken suite. Run before every commit that touches code; the app's gate runs it
+  first and will not go green over a red SDK.
 - `dotnet build` — 0 warning / 0 error (TreatWarningsAsErrors).
 - `dotnet test` — no regressions; approval tests must not turn red without an ABI change.
 - Working directory: `rook-core/`.

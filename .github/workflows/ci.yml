@@ -29,11 +29,17 @@ jobs:
       - name: Verify the gate can fail
         run: |
           set -euo pipefail
-          # A gate that cannot turn red is a gate nobody should trust. Re-run with a baseline
-          # the real suite cannot satisfy; the exit code must be non-zero.
-          sed 's/^EXPECTED_SKIPS=0$/EXPECTED_SKIPS=99/' gate.sh > /tmp/probe-gate.sh
-          chmod +x /tmp/probe-gate.sh
-          if /tmp/probe-gate.sh; then
-            echo "probe: the gate stayed green with an impossible baseline" >&2
+          # A gate that cannot turn red is a gate nobody should trust. Copying the script to /tmp
+          # breaks `cd "$(dirname "$0")"` and turns the build red — which is not the probe passing.
+          # These modes drive the gate's own baseline enforcement in place; each must reject an
+          # impossible input and name the baseline it rejected.
+          skip_probe=$(./gate.sh --probe-skip-baseline)
+          [[ "$skip_probe" == *'skip-baseline self-check rejected unequal counts'* ]] || {
+            echo "probe: the skip baseline accepted an impossible count: $skip_probe" >&2
             exit 1
-          fi
+          }
+          test_probe=$(./gate.sh --probe-test-baseline)
+          [[ "$test_probe" == *'test-baseline self-check rejected an empty suite and a dropped count'* ]] || {
+            echo "probe: the test baseline accepted an empty or dropped suite: $test_probe" >&2
+            exit 1
+          }
