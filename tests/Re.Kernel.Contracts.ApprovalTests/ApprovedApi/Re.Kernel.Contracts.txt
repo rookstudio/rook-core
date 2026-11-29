@@ -18,6 +18,13 @@ namespace Re.Kernel.Contracts
         public string Target { get; init; }
         public bool Write { get; init; }
     }
+    public static class EffectKinds
+    {
+        public const string FileDelete = "fs.delete";
+        public const string FileSystem = "fs";
+        public static bool IsDelete(Re.Kernel.Contracts.Effect effect) { }
+        public static bool IsDeleteKind(string kind) { }
+    }
     public interface ICapability : System.IDisposable
     {
         System.Collections.Generic.IReadOnlyList<Re.Kernel.Contracts.Effect> Effects { get; }
@@ -94,6 +101,7 @@ namespace Re.Kernel.Contracts
         public Re.Kernel.Contracts.StepId Id { get; init; }
         public bool Interruptible { get; init; }
         public Re.Kernel.Contracts.Reversibility Reversibility { get; init; }
+        public string? Root { get; init; }
     }
     public readonly struct StepId : System.IEquatable<Re.Kernel.Contracts.StepId>
     {

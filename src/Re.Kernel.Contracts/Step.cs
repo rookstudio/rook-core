@@ -28,4 +28,12 @@ public sealed record StepEnvelope(
     IReadOnlyList<Effect> Effects,
     Reversibility Reversibility,
     bool Interruptible,
-    Payload Body);
+    Payload Body)
+{
+    /// <summary>Which declared realm root this step's filesystem targets are relative to; null
+    /// means the session's default root. A root id is opaque and caller-supplied - the ecosystem
+    /// that declares the writable root names it, and the kernel routes the step there without
+    /// parsing a path. It is an init-only member rather than a positional one so a step authored
+    /// before roots existed still compiles and journals exactly as it did.</summary>
+    public string? Root { get; init; }
+}

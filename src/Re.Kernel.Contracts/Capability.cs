@@ -12,6 +12,28 @@ public readonly record struct Effect(
     bool Write,
     long? ExactBytes = null);
 
+/// <summary>The effect kinds the kernel itself interprets. Every other kind belongs to a fetcher
+/// or to the host, so the kernel routes it without learning its grammar.</summary>
+public static class EffectKinds
+{
+    /// <summary>Local filesystem access: a read when <see cref="Effect.Write"/> is false, a
+    /// placement when it is true.</summary>
+    public const string FileSystem = "fs";
+
+    /// <summary>Removes a filesystem target. Declared with <see cref="Effect.Write"/> true and no
+    /// byte count; deleting a target that is already absent is a successful no-op, so a delete is
+    /// idempotent under a retry. The kernel treats it inside the <see cref="FileSystem"/> family for
+    /// grants and seals, which is why a plan needs no second grant to delete what it may write.</summary>
+    public const string FileDelete = "fs.delete";
+
+    /// <summary>Whether <paramref name="kind"/> removes its target rather than placing bytes.</summary>
+    public static bool IsDeleteKind(string kind) =>
+        string.Equals(kind, FileDelete, StringComparison.Ordinal);
+
+    /// <summary>Whether <paramref name="effect"/> removes its target rather than placing bytes.</summary>
+    public static bool IsDelete(Effect effect) => IsDeleteKind(effect.Kind);
+}
+
 /// <summary>An unforgeable, attenuable handle to a bounded set of external effects; the kernel only
 /// hands handles out, never accepts one, so a fabricated handle performs nothing.</summary>
 public interface ICapability : IDisposable
