@@ -32,6 +32,11 @@ namespace Re.Abi
         public CommandId(string Value) { }
         public string Value { get; init; }
     }
+    public static class CommandIdRules
+    {
+        public static bool IsValid(string? value) { }
+        public static bool TryValidate(string? value, out string? error) { }
+    }
     [System.AttributeUsage(System.AttributeTargets.Class)]
     public sealed class ComponentAttribute : System.Attribute
     {

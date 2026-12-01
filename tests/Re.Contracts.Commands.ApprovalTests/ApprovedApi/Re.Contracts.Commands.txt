@@ -25,6 +25,10 @@ namespace Re.Contracts.Commands
         public Re.Abi.Stability Stability { get; init; }
         public string? Summary { get; init; }
     }
+    public static class CommandPath
+    {
+        public static bool TryParse(string? id, out string prefix, out System.Collections.Immutable.ImmutableArray<string> segments, out string? error) { }
+    }
     [System.AttributeUsage(System.AttributeTargets.Property)]
     public sealed class CompleterAttribute : System.Attribute
     {
