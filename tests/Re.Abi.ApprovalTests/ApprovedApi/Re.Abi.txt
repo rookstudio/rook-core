@@ -209,6 +209,13 @@ namespace Re.Abi
         System.Threading.Tasks.Task SetAsync<T>(Re.Abi.EntityRef entity, T value, System.Threading.CancellationToken ct = default)
             where T :  class;
     }
+    public interface IStoreAtomic
+    {
+        System.Threading.Tasks.Task<Re.Abi.StoreWriteResult<T>> TryAddAsync<T>(Re.Abi.EntityRef entity, T value, System.Threading.CancellationToken ct = default)
+            where T :  class;
+        System.Threading.Tasks.Task<Re.Abi.StoreWriteResult<T>> UpdateAsync<T>(Re.Abi.EntityRef entity, System.Func<T, T> update, System.Threading.CancellationToken ct = default)
+            where T :  class;
+    }
     public enum ImportPolicy
     {
         Optional = 0,
@@ -268,6 +275,22 @@ namespace Re.Abi
         Experimental = 0,
         Stable = 1,
         Deprecated = 2,
+    }
+    public sealed class StoreWriteResult<T> : System.IEquatable<Re.Abi.StoreWriteResult<T>>
+        where T :  class
+    {
+        public StoreWriteResult(Re.Abi.StoreWriteStatus Status, long Revision, T? Value) { }
+        public long Revision { get; init; }
+        public Re.Abi.StoreWriteStatus Status { get; init; }
+        public T Value { get; init; }
+        public bool Written { get; }
+    }
+    public enum StoreWriteStatus
+    {
+        Written = 0,
+        AlreadyExists = 1,
+        Missing = 2,
+        TypeMismatch = 3,
     }
     public enum TrustLevel
     {
