@@ -19,6 +19,7 @@ namespace Re.Abi
         public string? Preflight { get; set; }
         public Re.Abi.Stability Stability { get; set; }
         public string? Summary { get; set; }
+        public Re.Abi.CommandVisibility Visibility { get; set; }
     }
     public enum CommandExecution
     {
@@ -36,6 +37,12 @@ namespace Re.Abi
     {
         public static bool IsValid(string? value) { }
         public static bool TryValidate(string? value, out string? error) { }
+    }
+    public enum CommandVisibility
+    {
+        Normal = 0,
+        Hidden = 1,
+        Deprecated = 2,
     }
     [System.AttributeUsage(System.AttributeTargets.Class)]
     public sealed class ComponentAttribute : System.Attribute
@@ -185,6 +192,7 @@ namespace Re.Abi
     {
         bool IsInteractive { get; }
         System.Threading.Tasks.Task<string?> AskAsync(string label, string? defaultValue = null, System.Threading.CancellationToken ct = default);
+        System.Threading.Tasks.Task<string?> AskSecretAsync(string label, string? defaultValue = null, System.Threading.CancellationToken ct = default);
         System.Threading.Tasks.Task<bool> ConfirmAsync(string question, bool defaultValue = false, System.Threading.CancellationToken ct = default);
         System.Threading.Tasks.Task<int?> SelectAsync(string label, System.Collections.Generic.IReadOnlyList<string> options, System.Threading.CancellationToken ct = default);
         System.Threading.Tasks.Task ShowAsync(string title, System.Collections.Generic.IReadOnlyList<string> lines, System.Threading.CancellationToken ct = default);
@@ -244,6 +252,11 @@ namespace Re.Abi
     {
         Priority = 0,
         DeclarationOrder = 1,
+    }
+    [System.AttributeUsage(System.AttributeTargets.Property)]
+    public sealed class PassthroughAttribute : System.Attribute
+    {
+        public PassthroughAttribute() { }
     }
     public readonly struct PermissionId : System.IEquatable<Re.Abi.PermissionId>
     {

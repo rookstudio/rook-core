@@ -24,7 +24,36 @@ public sealed record ProcessSpec(
     IReadOnlyDictionary<string, SecretRef> Secrets,
     bool WaitForExit,
     IReadOnlyDictionary<string, string> Censor,
-    ProcessOwnership Ownership);
+    ProcessOwnership Ownership)
+{
+    /// <summary>Whether inherited environment variables whose names look like credentials are
+    /// removed before <see cref="Environment"/> is applied. Defaults to true so a launcher secret
+    /// cannot leak into a game just because it was present in the caller's shell. A variable the
+    /// request names explicitly is always kept: that is a deliberate projection, not inheritance.</summary>
+    public bool ScrubSensitiveEnvironment { get; init; } = true;
+}
+
+/// <summary>The one place that decides which inherited environment variable names are treated as
+/// credentials. The check is deliberately name-based and conservative: a process must opt in by
+/// naming the variable in its request, which is exactly the explicit-projection path.</summary>
+public static class SensitiveEnvironment
+{
+    private static readonly string[] Markers =
+    [
+        "PASSWORD", "PASSWD", "SECRET", "TOKEN", "CREDENTIAL", "API_KEY",
+        "APIKEY", "PRIVATE_KEY", "ACCESS_KEY", "AUTH_KEY",
+    ];
+
+    /// <summary>True when a variable name carries a credential-shaped marker.</summary>
+    public static bool IsSensitive(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        foreach (var marker in Markers)
+            if (name.Contains(marker, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+}
 
 /// <summary>Who owns a process after it starts.</summary>
 public enum ProcessOwnership

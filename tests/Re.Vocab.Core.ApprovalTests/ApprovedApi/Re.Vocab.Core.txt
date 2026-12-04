@@ -146,11 +146,26 @@ namespace Re.Vocab.Core
         public string Label { get; init; }
         public string WorkingArea { get; init; }
     }
+    public sealed class LaunchIdentity : System.IEquatable<Re.Vocab.Core.LaunchIdentity>
+    {
+        public LaunchIdentity(Re.Vocab.Core.LaunchIdentityMode Mode, string? Id = null) { }
+        public string? Id { get; init; }
+        public Re.Vocab.Core.LaunchIdentityMode Mode { get; init; }
+        public static Re.Vocab.Core.LaunchIdentity Anonymous { get; }
+        public static Re.Vocab.Core.LaunchIdentity Default { get; }
+        public static Re.Vocab.Core.LaunchIdentity Named(string id) { }
+    }
+    public enum LaunchIdentityMode
+    {
+        Default = 0,
+        Named = 1,
+        Anonymous = 2,
+    }
     public sealed class LaunchRequest : System.IEquatable<Re.Vocab.Core.LaunchRequest>
     {
-        public LaunchRequest(string? Identity, string? ExecutableTarget = null, bool Offline = false) { }
+        public LaunchRequest(Re.Vocab.Core.LaunchIdentity? Identity = null, string? ExecutableTarget = null, bool Offline = false) { }
         public string? ExecutableTarget { get; init; }
-        public string? Identity { get; init; }
+        public Re.Vocab.Core.LaunchIdentity? Identity { get; init; }
         public bool Offline { get; init; }
     }
     public sealed class PlannedStep : System.IEquatable<Re.Vocab.Core.PlannedStep>

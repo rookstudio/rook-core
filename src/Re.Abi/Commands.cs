@@ -67,6 +67,34 @@ public sealed class CommandAttribute : Attribute
     /// it returns only flat fields. The module owns the name; the host only carries it into the
     /// command catalog so a surface can pick a renderer without a central game list.</summary>
     public string? PayloadType { get; set; }
+
+    /// <summary>Whether help and completion list this command. A hidden command still routes and
+    /// executes; it is omitted from ordinary help and suggestions, exactly like Respect's hidden
+    /// command visibility.</summary>
+    public CommandVisibility Visibility { get; set; } = CommandVisibility.Normal;
+}
+
+/// <summary>How visible a command is in help and shell completion. Routing never changes: a
+/// hidden command still executes when named explicitly.</summary>
+public enum CommandVisibility
+{
+    /// <summary>Listed in help and completion.</summary>
+    Normal,
+
+    /// <summary>Routable but omitted from ordinary help and suggestions.</summary>
+    Hidden,
+
+    /// <summary>Routable and listed with a deprecation notice.</summary>
+    Deprecated,
+}
+
+/// <summary>Binds the tail after <c>--</c> to a <c>string[]</c> input property. The command
+/// declaration does not expose a normal parameter for it: the tokens are deliberately opaque and
+/// are forwarded to another tool, such as a launcher handoff. Exactly one such property is allowed
+/// per input record.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class PassthroughAttribute : Attribute
+{
 }
 
 /// <summary>Maturity of a command.</summary>
@@ -120,6 +148,12 @@ public interface IPrompt
 
     /// <summary>Asks for a free-form value.</summary>
     Task<string?> AskAsync(string label, string? defaultValue = null, CancellationToken ct = default);
+
+    /// <summary>Asks for a value that must not be echoed or stored in transcript logs. A terminal
+    /// masks the input; a machine bridge names the request <c>secret</c> so the surface can obscure
+    /// it. The returned value is still the caller's responsibility to keep out of logs.</summary>
+    Task<string?> AskSecretAsync(
+        string label, string? defaultValue = null, CancellationToken ct = default);
 
     /// <summary>Asks to pick one of <paramref name="options"/>; returns its index or null.</summary>
     Task<int?> SelectAsync(string label, IReadOnlyList<string> options, CancellationToken ct = default);

@@ -107,7 +107,8 @@ public sealed record CommandDeclaration(
     IReadOnlyList<string>? Examples = null,
     CommandExecution Execution = CommandExecution.Standard,
     string? Preflight = null,
-    string? PayloadType = null);
+    string? PayloadType = null,
+    CommandVisibility Visibility = CommandVisibility.Normal);
 
 /// <summary>A completion autosuggest request the host fills from the declaration, bound sibling
 /// values and completer config, then hands to the provider.</summary>

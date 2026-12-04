@@ -72,6 +72,7 @@ namespace Re.Kernel.Contracts
         public System.Collections.Generic.IReadOnlyDictionary<string, string> Environment { get; init; }
         public string Executable { get; init; }
         public Re.Kernel.Contracts.ProcessOwnership Ownership { get; init; }
+        public bool ScrubSensitiveEnvironment { get; init; }
         public System.Collections.Generic.IReadOnlyDictionary<string, Re.Abi.SecretRef> Secrets { get; init; }
         public bool WaitForExit { get; init; }
         public string WorkingArea { get; init; }
@@ -92,6 +93,10 @@ namespace Re.Kernel.Contracts
     {
         Compensable = 0,
         Irreversible = 1,
+    }
+    public static class SensitiveEnvironment
+    {
+        public static bool IsSensitive(string name) { }
     }
     public sealed class StepEnvelope : System.IEquatable<Re.Kernel.Contracts.StepEnvelope>
     {

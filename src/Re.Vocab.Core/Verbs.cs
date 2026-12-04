@@ -96,14 +96,47 @@ public interface ISnapshotable
     Task<SnapshotPlan> DescribeAsync(EntityRef subject, CancellationToken ct);
 }
 
+/// <summary>How a launch asks for an identity. The platform never interprets an id; it only
+/// distinguishes an explicit selection from the default and from an explicit anonymous run.</summary>
+public enum LaunchIdentityMode
+{
+    /// <summary>Let the ecosystem use its selected/default identity.</summary>
+    Default,
+
+    /// <summary>Use exactly this ecosystem-defined identity.</summary>
+    Named,
+
+    /// <summary>Start without an identity even when one is selected.</summary>
+    Anonymous,
+}
+
+/// <summary>A launch identity selection. <see cref="Id"/> is meaningful only for
+/// <see cref="LaunchIdentityMode.Named"/>; an anonymous request never carries an id.</summary>
+public sealed record LaunchIdentity(LaunchIdentityMode Mode, string? Id = null)
+{
+    /// <summary>The ecosystem's selected/default identity.</summary>
+    public static LaunchIdentity Default { get; } = new(LaunchIdentityMode.Default);
+
+    /// <summary>An explicit anonymous launch.</summary>
+    public static LaunchIdentity Anonymous { get; } = new(LaunchIdentityMode.Anonymous);
+
+    /// <summary>An explicit ecosystem-defined identity.</summary>
+    public static LaunchIdentity Named(string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        return new(LaunchIdentityMode.Named, id);
+    }
+}
+
 /// <summary>Surface-supplied inputs for one launch. Values remain opaque to the platform; the
 /// selected ecosystem validates and interprets them.</summary>
-/// <param name="Identity">An optional identity selected for this launch.</param>
+/// <param name="Identity">An optional identity selection; null means the ecosystem default.</param>
 /// <param name="ExecutableTarget">An optional exact executable selected for this launch.</param>
 /// <param name="Offline">Whether this launch must run without an online session; ecosystems that
-/// have no offline mode ignore it.</param>
+/// have no offline mode ignore it. This is orthogonal to <see cref="Identity"/>: an offline launch
+/// may still name a local profile.</param>
 public sealed record LaunchRequest(
-    string? Identity,
+    LaunchIdentity? Identity = null,
     string? ExecutableTarget = null,
     bool Offline = false);
 
