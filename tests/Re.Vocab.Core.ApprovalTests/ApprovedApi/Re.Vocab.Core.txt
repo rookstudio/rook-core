@@ -128,6 +128,7 @@ namespace Re.Vocab.Core
         public System.Collections.Generic.IReadOnlyDictionary<string, string> Areas { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> Arguments { get; init; }
         public string? Caveat { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Environment { get; init; }
         public string Executable { get; init; }
         public Re.Kernel.Contracts.ProcessOwnership Ownership { get; init; }
         public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PostExit { get; init; }

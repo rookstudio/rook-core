@@ -6,24 +6,42 @@ rule the two repositories share.
 
 ## `ModuleContract.Version` — the assembly contract
 
-`ModuleContract.Version` (currently **1**) is the compile-time host API a module is built against.
-The SDK stamps it on the module assembly:
+`ModuleContract.Version` is currently **2**. It is the compile-time host API a module is built
+against, and the SDK stamps it on the module assembly:
 
 ```csharp
 [assembly: LauncherModuleContract(ModuleContract.Version)]
 ```
 
-The loader requires an **exact match**. A module built against another version is refused with a
-named diagnostic before any of its types are constructed or enumerated. There is no negotiation and
-no best-effort load: the number identifies the surface the module's binaries were compiled against.
+Version 2 is the contribution model: one `IGameStatus` per game through `AddGame`, a game-neutral
+`LauncherInstanceView` with a `Facts` dictionary, `LaunchRefusal(Code, Message, Next)` on
+`ApplicationLaunchResult`, and the seeded platform services (`IPlatformEnvironment`,
+`IProcessQuery`, `IJavaRuntimeProbe`, `TimeProvider`). It replaced the split
+`IEcosystemReadiness`/`ILauncherGame` surfaces and the Minecraft-shaped instance view; a module
+built against contract 1 is refused and must be rebuilt.
+
+Admission has two ordered checks:
+
+1. **Before load.** The loader reads the module assembly's PE metadata and requires its
+   `Re.Module.Contracts` assembly reference to name the host's major version (2). A missing or
+   different reference is refused with `MODULE_ABI_MISMATCH` / `module.abi-mismatch` and the
+   assembly never enters the process.
+2. **After load.** The `LauncherModuleContractAttribute` stamp must equal
+   `ModuleContract.Version` exactly. This second check catches an assembly that lies about or
+   omits its reference; a mismatch is refused before the entry type is constructed.
+
+There is no negotiation and no best-effort load: the number identifies the surface the module's
+binaries were compiled against. The contract package on this line is `Re.Module.Contracts` /
+`Re.Module.Sdk` **2.0.0**, assembly version **2.0.0.0**.
 
 **A host API change requires a new version.** Anything a module can observe is the host API: the
 interfaces and records in `Re.Module.Sdk` (`ILauncherModule`, `IModuleBuilder`, `ModuleOptions`,
-`ModuleServices`, `ModuleCommandGroup`, `ModuleContract`), their members and signatures, and the
-meaning of the values they carry. Adding a member, removing or renaming one, changing a signature,
-or changing a contract type's semantics all require incrementing `ModuleContract.Version` in the
-same commit and rebuilding the bundled modules against it. Never reuse a version for a different
-surface — an existing module binary assumes the surface its stamp names.
+`ModuleServices`, `ModuleCommandGroup`, `ModuleContract`, `IGameStatus`, `GameStatus`,
+`LauncherInstanceView`), their members and signatures, and the meaning of the values they carry.
+Adding a member, removing or renaming one, changing a signature, or changing a contract type's
+semantics all require incrementing `ModuleContract.Version` in the same commit and rebuilding the
+bundled modules against it. Never reuse a version for a different surface — an existing module
+binary assumes the surface its stamp names.
 
 ## `MinHostApi` — the manifest requirement
 
@@ -33,9 +51,11 @@ refused with a diagnostic before the assembly is loaded. `module list` and `modu
 it without loading the module, so registry and trust tooling decide distribution compatibility
 before executing anything.
 
-`minHostApi` alone does not make an old module run on a new host: the assembly stamp is still
-checked, and an exact mismatch requires a rebuild. The two fields answer different questions —
-`minHostApi` says what the module requires, the stamp says what it was compiled against.
+A module rebuilt for this line declares `"minHostApi": 2`; the scaffold writes that value and
+package version `2.0.0` by default. `minHostApi` alone does not make an old module run on a new
+host: the PE reference and the assembly stamp are still checked, and a contract-1 binary requires a
+rebuild. The two fields answer different questions — `minHostApi` says what the module requires,
+the reference and stamp say what it was compiled against.
 
 ## What the approval locks cover
 
@@ -54,8 +74,9 @@ exported names are the verbs (`launchable`, `snapshotable`) that the kernel rule
 grows by publishing a package, not by editing a frozen enum — the lock only records the surface
 that was published.
 
-`Re.Module.Sdk` carries its own public API baseline in the app repository; this page makes no claim
-about it beyond the assembly stamp and manifest rules above.
+`Re.Module.Contracts` and `Re.Module.Sdk` carry their own public API baselines in the app
+repository (`tests/Re.Module.Sdk.Tests/PublicApi.*.txt`); this page makes no claim about those
+assemblies beyond the PE reference, the assembly stamp and the manifest rules above.
 
 ## Regenerating a baseline
 

@@ -147,7 +147,16 @@ public sealed record LaunchDescription(
     ProcessOwnership Ownership,
     string? Caveat,
     IReadOnlyList<LaunchHook>? PreLaunch = null,
-    IReadOnlyList<LaunchHook>? PostExit = null);
+    IReadOnlyList<LaunchHook>? PostExit = null)
+{
+    /// <summary>Non-secret environment additions for the main process. A value may contain a
+    /// placeholder naming a <see cref="Secrets"/> entry; the kernel resolves it only inside the
+    /// process vault, so a token never appears in a preview, plan or log. The same dictionary is
+    /// what the approved description carries into <c>ProcessSpec.Environment</c>; an ecosystem
+    /// must not rebuild it in <see cref="ILaunchable.StartAsync"/>.</summary>
+    public IReadOnlyDictionary<string, string> Environment { get; init; } =
+        new Dictionary<string, string>(StringComparer.Ordinal);
+}
 
 /// <summary>An auxiliary process a launch runs around the main one — a pre-launch or post-exit
 /// hook — declared up front as a fully tokenized invocation the platform supervises and journals

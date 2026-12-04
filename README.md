@@ -42,10 +42,12 @@ package is net10.0-only and stays that way.
 
 ## Versioning
 
-The repository is at the first stable version, `1.0.0`. Every assembly, contract and package uses
-that version; a later release changes it deliberately. The module host contract is versioned
-separately by `ModuleContract.Version` and `minHostApi`; the rule is in
-[docs/versioning.md](docs/versioning.md).
+The core repository is at the first stable version, `1.0.0`. Every core assembly, contract and
+package uses that version; a later release changes it deliberately. The module host contract lives
+in the app repository's `Re.Module.Contracts` / `Re.Module.Sdk` packages at `2.0.0` and is versioned
+separately by `ModuleContract.Version` (currently `2`) and the manifest's `minHostApi`
+(`2` for rebuilt modules). The rule, including the pre-load PE reference check and the post-load
+assembly stamp, is in [docs/versioning.md](docs/versioning.md).
 
 ## Contributing
 

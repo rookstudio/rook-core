@@ -50,6 +50,16 @@ An ADR is not rewritten when reality moves past it; it gets a dated amendment no
 
 ## Amendments
 
+> **2026-12-04. The module host contract is version 2; no kernel carrier changed.**
+> `ModuleContract.Version` is 2 and `Re.Module.Contracts` / `Re.Module.Sdk` ship 2.0.0
+> (assembly 2.0.0.0). The change is the app-side contribution model: one `IGameStatus` per game
+> through `AddGame`, a game-neutral `LauncherInstanceView` with a `Facts` dictionary, a typed
+> `LaunchRefusal` on the launch result, and the seeded `IPlatformEnvironment`, `IProcessQuery`,
+> `IJavaRuntimeProbe` and `TimeProvider` services. Rebuilt modules declare `minHostApi: 2`. The
+> loader reads the module's `Re.Module.Contracts` PE reference and refuses another major before
+> load, then checks the assembly stamp exactly. The frozen kernel carriers, their approval locks
+> and the carrier/domain-word rules are unchanged.
+
 > **2026-11-29. `Re.Vocab.Core` gains a review-only approval lock.** The package had no lock on the
 > grounds that it grows by publishing. That stays true for `AspectId` values; the exported surface
 > is now held by `tests/Re.Vocab.Core.ApprovalTests`, so a change is a reviewed commit rather than a
