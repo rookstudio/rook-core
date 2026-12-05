@@ -6,7 +6,7 @@ namespace Re.Abi;
 /// The segment rules mirror <c>Respect.CommandLine.CommandId</c> — a segment starts with a
 /// lower-case ASCII letter or digit and continues with lower-case letters, digits or hyphens —
 /// extended with the single <c>/</c> the ABI uses to keep a namespace that does not translate to
-/// a leading path word (<c>re.product/rimworld.status</c>). Composing a valid id by replacing the
+/// a leading path word (<c>re.product/acme.status</c>). Composing a valid id by replacing the
 /// separator with a dot therefore always yields a valid Respect id.
 /// </remarks>
 public static class CommandIdRules

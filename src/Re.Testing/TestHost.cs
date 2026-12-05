@@ -50,6 +50,7 @@ public sealed class TestHost
     private readonly Dictionary<PluginId, StubPluginBuilder> _builders = new();
     private readonly Dictionary<PluginId, PluginState> _states = new();
     private readonly Dictionary<PluginId, ServiceProvider> _containers = new();
+    private ServiceProvider? _shared;
     private readonly List<ResolvedPoint> _resolved = new();
 
     // Empty by default: a plugin author must see the refusal in their own test run.
@@ -77,17 +78,25 @@ public sealed class TestHost
     /// <summary>Builds every plugin: configure, containers, resolve, activate.</summary>
     internal async Task<TestHost> BuildAsync(CancellationToken ct)
     {
+        // One host-wide export collection: an import resolves another plugin's export, the way the
+        // real broker shares exports instead of resolving each builder in isolation.
+        var exports = new ServiceCollection();
+
         // Phase 1: configure.
         foreach (var (id, plugin, _) in _source)
         {
-            var builder = new StubPluginBuilder(id);
+            var builder = new StubPluginBuilder(id, exports);
             plugin.Configure(builder);
             _builders[id] = builder;
         }
 
-        // Phase 2: per-plugin containers.
+        _shared = exports.BuildServiceProvider();
         foreach (var (id, _, _) in _source)
+        {
+            _builders[id].Shared(_shared);
             _containers[id] = _builders[id].Services.BuildServiceProvider();
+            _builders[id].ValidateImports();
+        }
 
         // Phase 3: seed declared points so dynamic contributes have a home.
         foreach (var (id, _, _) in _source)
@@ -114,7 +123,22 @@ public sealed class TestHost
                         $"trust {trust} below minimum {point.Policy.MinimumTrust}"));
                     continue;
                 }
-                point.Contributions.Add(new Contribution<object?>(value, id, meta ?? new ContributionMeta()));
+                var resolved = value;
+                if (resolved is LazyContribution lazy)
+                {
+                    try
+                    {
+                        resolved = lazy.Factory(_containers[id]);
+                    }
+                    catch (Exception exception)
+                    {
+                        builder.Diag.Add(new ContributionStatus(epId, id,
+                            ContributionVerdict.Misconfigured,
+                            $"contribution factory failed: {exception.Message}"));
+                        continue;
+                    }
+                }
+                point.Contributions.Add(new Contribution<object?>(resolved, id, meta ?? new ContributionMeta()));
             }
         }
 
@@ -250,9 +274,26 @@ internal sealed class StubExtensionPoint<TContribution> : IExtensionPoint<TContr
 /// <summary>IPluginBuilder implementation for the stub host.</summary>
 internal sealed class StubPluginBuilder : IPluginBuilder
 {
-    public StubPluginBuilder(PluginId id) => Id = id;
+    private readonly IServiceCollection _sharedExports;
+    private readonly List<StubImportBase> _imports = new();
+    private ServiceProvider? _shared;
+
+    public StubPluginBuilder(PluginId id, IServiceCollection exports)
+    {
+        Id = id;
+        _sharedExports = exports;
+    }
 
     public PluginId Id { get; }
+
+    internal void Shared(ServiceProvider provider) => _shared = provider;
+
+    internal void ValidateImports()
+    {
+        foreach (var import in _imports)
+            if (import.Validate() is { } status)
+                Diag.Add(status);
+    }
 
     public List<(ExtensionPointId Id, ExtensionPointPolicy Policy)> Declared { get; } = new();
     public List<(ExtensionPointId Id, object? Value, ContributionMeta? Meta)> Static { get; } = new();
@@ -268,34 +309,32 @@ internal sealed class StubPluginBuilder : IPluginBuilder
         => Static.Add((id, contribution, meta));
 
     public void Contribute<TContribution>(ExtensionPointId id, Func<IServiceProvider, TContribution> factory, ContributionMeta? meta = null)
-        => Static.Add((id, (object?)factory, meta));
+        => Static.Add((id, new LazyContribution(provider => factory(provider)), meta));
 
     public void Export<TService>(Func<IServiceProvider, TService> factory) where TService : class
     {
-        _exports.Add(typeof(TService));
-        Services.AddSingleton(_ => factory(Services.BuildServiceProvider()));
+        _sharedExports.AddSingleton(_ => factory(_shared ?? throw new InvalidOperationException(
+            "an export cannot be resolved before the host finishes configuring plugins")));
+        // The plugin's own container is what Host.Services(id) exposes and what a fixture resolves
+        // an exported contract from; forward it to the one shared instance instead of building a
+        // second copy from a separate provider.
+        Services.AddSingleton(_ => _shared!.GetRequiredService<TService>());
     }
 
     public IImport<TService> Import<TService>(ImportPolicy policy = ImportPolicy.Optional) where TService : class
     {
-        var provider = Services.BuildServiceProvider();
-        var value = provider.GetService<TService>();
-        var available = value is not null;
-        if (policy == ImportPolicy.Required && !available)
-            Diag.Add(new ContributionStatus(new ExtensionPointId("<import>"), Id,
-                ContributionVerdict.Misconfigured, $"required import {typeof(TService).Name} unavailable"));
-        else if (!available)
-            Diag.Add(new ContributionStatus(new ExtensionPointId("<import>"), Id,
-                ContributionVerdict.Superseded, $"optional import {typeof(TService).Name} unavailable"));
-        return new StubImport<TService>(available, value);
+        var import = new StubImport<TService>(Id, policy, () => _shared?.GetService<TService>());
+        _imports.Add(import);
+        return import;
     }
 
     public void AddCommand<TCommand, TIn, TOut>() where TCommand : ICommand<TIn, TOut>
     {
-        var attr = typeof(TCommand).GetCustomAttributes(typeof(CommandAttribute), false) is
-            [CommandAttribute a, ..] ? a : null;
-        if (attr is not null)
-            _commands[new CommandId(attr.Id)] = typeof(TCommand);
+        var attr = (typeof(TCommand).GetCustomAttributes(typeof(CommandAttribute), false) is
+            [CommandAttribute a, ..] ? a : null)
+            ?? throw new InvalidOperationException(
+                $"Command type {typeof(TCommand).Name} has no [Command] attribute.");
+        _commands[new CommandId(attr.Id)] = typeof(TCommand);
     }
 
     public IComponentBuilder<TComponent> Component<TComponent>() where TComponent : class
@@ -308,15 +347,46 @@ internal sealed class NoopComponentBuilder<TComponent> : IComponentBuilder<TComp
         Func<System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonObject> migration) => this;
 }
 
-internal sealed class StubImport<TService> : IImport<TService> where TService : class
+internal abstract class StubImportBase
 {
-    private readonly TService? _value;
-    public StubImport(bool available, TService? value) { IsAvailable = available; _value = value; }
-    public bool IsAvailable { get; }
-    public TService Value => _value ?? throw new InvalidOperationException(
-        $"Required import {typeof(TService).Name} is unavailable");
-    public bool TryGet(out TService? service) { service = _value; return IsAvailable; }
+    protected StubImportBase(PluginId id, ImportPolicy policy)
+    {
+        Id = id;
+        Policy = policy;
+    }
+
+    protected PluginId Id { get; }
+    protected ImportPolicy Policy { get; }
+
+    internal ContributionStatus? Validate()
+    {
+        if (Resolve() is not null)
+            return null;
+        return Policy == ImportPolicy.Required
+            ? new ContributionStatus(new ExtensionPointId("<import>"), Id,
+                ContributionVerdict.Misconfigured, $"required import {TypeName} unavailable")
+            : new ContributionStatus(new ExtensionPointId("<import>"), Id,
+                ContributionVerdict.Superseded, $"optional import {TypeName} unavailable");
+    }
+
+    protected abstract object? Resolve();
+    protected abstract string TypeName { get; }
 }
+
+internal sealed class StubImport<TService>(PluginId id, ImportPolicy policy,
+    Func<TService?> resolve) : StubImportBase(id, policy), IImport<TService> where TService : class
+{
+    public bool IsAvailable => resolve() is not null;
+    public TService Value => resolve() ?? throw new InvalidOperationException(
+        $"Required import {typeof(TService).Name} is unavailable");
+    public bool TryGet(out TService? service) { service = resolve(); return service is not null; }
+    protected override object? Resolve() => resolve();
+    protected override string TypeName => typeof(TService).Name;
+}
+
+/// <summary>A contribution factory that the host invokes after every plugin container exists,
+/// matching the real broker instead of exposing the delegate itself as a contribution.</summary>
+internal sealed record LazyContribution(Func<IServiceProvider, object?> Factory);
 
 /// <summary>IActivationContext implementation for the stub host.</summary>
 internal sealed class StubActivationContext : IActivationContext

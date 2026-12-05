@@ -80,6 +80,13 @@ else
     printf '  not a git repository — content check skipped\n'
 fi
 
+step 'dependency direction'
+# The core is the SDK half: it must stay consumable without the launcher checkout. A RookRoot or
+# ../rook reference is the one edit that would turn a package build into a workspace build.
+core_refs=$(git grep -nE 'RookRoot|(\.\./)+rook/|(\.\.\\)+rook\\' -- '*.csproj' '*.props' '*.targets' 2>/dev/null || true)
+[ -z "$core_refs" ] || fail "rook-core references the launcher:
+$core_refs"
+
 step 'build (warnings are errors)'
 dotnet build --nologo || fail 'build'
 
