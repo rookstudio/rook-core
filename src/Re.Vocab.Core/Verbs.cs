@@ -135,10 +135,15 @@ public sealed record LaunchIdentity(LaunchIdentityMode Mode, string? Id = null)
 /// <param name="Offline">Whether this launch must run without an online session; ecosystems that
 /// have no offline mode ignore it. This is orthogonal to <see cref="Identity"/>: an offline launch
 /// may still name a local profile.</param>
+/// <param name="ServerAddress">An optional join address selected for this launch. Ecosystems that
+/// have no network join use no part of it.</param>
+/// <param name="ServerPort">The optional port paired with <paramref name="ServerAddress"/>.</param>
 public sealed record LaunchRequest(
     LaunchIdentity? Identity = null,
     string? ExecutableTarget = null,
-    bool Offline = false);
+    bool Offline = false,
+    string? ServerAddress = null,
+    ushort? ServerPort = null);
 
 /// <summary>The <see cref="Aspects.Launchable"/> verb.</summary>
 public interface ILaunchable

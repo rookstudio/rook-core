@@ -163,10 +163,12 @@ namespace Re.Vocab.Core
     }
     public sealed class LaunchRequest : System.IEquatable<Re.Vocab.Core.LaunchRequest>
     {
-        public LaunchRequest(Re.Vocab.Core.LaunchIdentity? Identity = null, string? ExecutableTarget = null, bool Offline = false) { }
+        public LaunchRequest(Re.Vocab.Core.LaunchIdentity? Identity = null, string? ExecutableTarget = null, bool Offline = false, string? ServerAddress = null, ushort? ServerPort = default) { }
         public string? ExecutableTarget { get; init; }
         public Re.Vocab.Core.LaunchIdentity? Identity { get; init; }
         public bool Offline { get; init; }
+        public string? ServerAddress { get; init; }
+        public ushort? ServerPort { get; init; }
     }
     public sealed class PlannedStep : System.IEquatable<Re.Vocab.Core.PlannedStep>
     {
