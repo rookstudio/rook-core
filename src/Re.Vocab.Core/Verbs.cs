@@ -190,7 +190,8 @@ public sealed record PlayDescriptor(
     string? AccountId = null,
     string? Version = null,
     string? Loader = null,
-    PlayTracking Tracking = PlayTracking.Supervised);
+    PlayTracking Tracking = PlayTracking.Supervised,
+    bool NativeRichPresence = false);
 
 /// <summary>How to start a subject; arguments carry secret references, never values — a reference is resolved at launch and never appears in a dry-run, plan, log or exported manifest.</summary>
 /// <param name="Executable">Opaque target of the thing to run.</param>

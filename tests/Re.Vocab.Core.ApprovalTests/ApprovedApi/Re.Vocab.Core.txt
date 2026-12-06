@@ -179,13 +179,14 @@ namespace Re.Vocab.Core
     }
     public sealed class PlayDescriptor : System.IEquatable<Re.Vocab.Core.PlayDescriptor>
     {
-        public PlayDescriptor(string GameId, string? GameName = null, string? InstanceId = null, string? InstanceName = null, string? AccountId = null, string? Version = null, string? Loader = null, Re.Vocab.Core.PlayTracking Tracking = 0) { }
+        public PlayDescriptor(string GameId, string? GameName = null, string? InstanceId = null, string? InstanceName = null, string? AccountId = null, string? Version = null, string? Loader = null, Re.Vocab.Core.PlayTracking Tracking = 0, bool NativeRichPresence = false) { }
         public string? AccountId { get; init; }
         public string GameId { get; init; }
         public string? GameName { get; init; }
         public string? InstanceId { get; init; }
         public string? InstanceName { get; init; }
         public string? Loader { get; init; }
+        public bool NativeRichPresence { get; init; }
         public Re.Vocab.Core.PlayTracking Tracking { get; init; }
         public string? Version { get; init; }
     }
