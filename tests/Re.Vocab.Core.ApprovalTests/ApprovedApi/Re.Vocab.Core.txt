@@ -124,13 +124,14 @@ namespace Re.Vocab.Core
     }
     public sealed class LaunchDescription : System.IEquatable<Re.Vocab.Core.LaunchDescription>
     {
-        public LaunchDescription(string Executable, System.Collections.Generic.IReadOnlyList<string> Arguments, string WorkingArea, System.Collections.Generic.IReadOnlyDictionary<string, string> Areas, System.Collections.Generic.IReadOnlyDictionary<string, Re.Abi.SecretRef> Secrets, Re.Kernel.Contracts.ProcessOwnership Ownership, string? Caveat, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PreLaunch = null, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PostExit = null) { }
+        public LaunchDescription(string Executable, System.Collections.Generic.IReadOnlyList<string> Arguments, string WorkingArea, System.Collections.Generic.IReadOnlyDictionary<string, string> Areas, System.Collections.Generic.IReadOnlyDictionary<string, Re.Abi.SecretRef> Secrets, Re.Kernel.Contracts.ProcessOwnership Ownership, string? Caveat, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PreLaunch = null, System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PostExit = null, Re.Vocab.Core.PlayDescriptor? Play = null) { }
         public System.Collections.Generic.IReadOnlyDictionary<string, string> Areas { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> Arguments { get; init; }
         public string? Caveat { get; init; }
         public System.Collections.Generic.IReadOnlyDictionary<string, string> Environment { get; init; }
         public string Executable { get; init; }
         public Re.Kernel.Contracts.ProcessOwnership Ownership { get; init; }
+        public Re.Vocab.Core.PlayDescriptor? Play { get; init; }
         public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PostExit { get; init; }
         public System.Collections.Generic.IReadOnlyList<Re.Vocab.Core.LaunchHook>? PreLaunch { get; init; }
         public System.Collections.Generic.IReadOnlyDictionary<string, Re.Abi.SecretRef> Secrets { get; init; }
@@ -175,6 +176,24 @@ namespace Re.Vocab.Core
         public PlannedStep(Re.Kernel.Contracts.StepEnvelope Step, System.Collections.Generic.IReadOnlyDictionary<string, string> Expected) { }
         public System.Collections.Generic.IReadOnlyDictionary<string, string> Expected { get; init; }
         public Re.Kernel.Contracts.StepEnvelope Step { get; init; }
+    }
+    public sealed class PlayDescriptor : System.IEquatable<Re.Vocab.Core.PlayDescriptor>
+    {
+        public PlayDescriptor(string GameId, string? GameName = null, string? InstanceId = null, string? InstanceName = null, string? AccountId = null, string? Version = null, string? Loader = null, Re.Vocab.Core.PlayTracking Tracking = 0) { }
+        public string? AccountId { get; init; }
+        public string GameId { get; init; }
+        public string? GameName { get; init; }
+        public string? InstanceId { get; init; }
+        public string? InstanceName { get; init; }
+        public string? Loader { get; init; }
+        public Re.Vocab.Core.PlayTracking Tracking { get; init; }
+        public string? Version { get; init; }
+    }
+    public enum PlayTracking
+    {
+        Supervised = 0,
+        Detached = 1,
+        External = 2,
     }
     public abstract class PresentationSection : System.IEquatable<Re.Vocab.Core.PresentationSection>
     {

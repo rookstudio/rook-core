@@ -76,6 +76,8 @@ public enum ProcessOwnership
 /// <param name="StandardError">Bounded, censored tail of stderr; null when detached.</param>
 /// <param name="Error">Why the child did not start or complete normally.</param>
 /// <param name="Duration">Observed wall-clock duration.</param>
+/// <param name="ProcessId">The OS process id when the child started, or null when no child exists.</param>
+/// <param name="ProcessStartedAt">The OS process start time when available, used to reject a reused pid.</param>
 public sealed record ProcessOutcome(
     bool Started,
     bool Successful,
@@ -83,7 +85,9 @@ public sealed record ProcessOutcome(
     string? StandardOutput,
     string? StandardError,
     string? Error,
-    TimeSpan Duration);
+    TimeSpan Duration,
+    int? ProcessId = null,
+    DateTimeOffset? ProcessStartedAt = null);
 
 /// <summary>A process boundary supplied by the platform to contributed code. The implementation owns
 /// authorization, journalling and the actual start; callers can only submit one tokenized request.</summary>

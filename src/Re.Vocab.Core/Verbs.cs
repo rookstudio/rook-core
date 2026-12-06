@@ -166,6 +166,32 @@ public interface ILaunchable
         CancellationToken ct);
 }
 
+/// <summary>How the launch boundary can observe the process. A supervised process is waited for;
+/// a detached one is started and watched by pid; an external one belongs to another store.</summary>
+public enum PlayTracking
+{
+    /// <summary>The platform waits for the process and records its exact duration.</summary>
+    Supervised,
+
+    /// <summary>The platform starts the process and a daemon watcher finalizes it.</summary>
+    Detached,
+
+    /// <summary>Another store owns the process; only imports or explicit reports apply.</summary>
+    External,
+}
+
+/// <summary>The game metadata a launch boundary records for play-time statistics. A game module
+/// supplies the instance it already resolved; the platform never guesses a game name.</summary>
+public sealed record PlayDescriptor(
+    string GameId,
+    string? GameName = null,
+    string? InstanceId = null,
+    string? InstanceName = null,
+    string? AccountId = null,
+    string? Version = null,
+    string? Loader = null,
+    PlayTracking Tracking = PlayTracking.Supervised);
+
 /// <summary>How to start a subject; arguments carry secret references, never values — a reference is resolved at launch and never appears in a dry-run, plan, log or exported manifest.</summary>
 /// <param name="Executable">Opaque target of the thing to run.</param>
 /// <param name="Arguments">Argument templates; a <c>SecretRef</c> appears as a placeholder the kernel substitutes at launch, keeping tokens out of every diagnostic surface.</param>
@@ -176,6 +202,7 @@ public interface ILaunchable
 /// <param name="Caveat">What the platform cannot promise about this launch, shown verbatim.</param>
 /// <param name="PreLaunch">Auxiliary processes to run, in order, before the main one; a non-zero exit aborts the launch before the main process starts.</param>
 /// <param name="PostExit">Auxiliary processes to run, in order, after the main one has exited; run only when the main process actually started.</param>
+/// <param name="Play">The game metadata a play-time surface records, or null when the module has none.</param>
 public sealed record LaunchDescription(
     string Executable,
     IReadOnlyList<string> Arguments,
@@ -185,7 +212,8 @@ public sealed record LaunchDescription(
     ProcessOwnership Ownership,
     string? Caveat,
     IReadOnlyList<LaunchHook>? PreLaunch = null,
-    IReadOnlyList<LaunchHook>? PostExit = null)
+    IReadOnlyList<LaunchHook>? PostExit = null,
+    PlayDescriptor? Play = null)
 {
     /// <summary>Non-secret environment additions for the main process. A value may contain a
     /// placeholder naming a <see cref="Secrets"/> entry; the kernel resolves it only inside the

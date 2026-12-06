@@ -48,10 +48,12 @@ namespace Re.Kernel.Contracts
     }
     public sealed class ProcessOutcome : System.IEquatable<Re.Kernel.Contracts.ProcessOutcome>
     {
-        public ProcessOutcome(bool Started, bool Successful, int? ExitCode, string? StandardOutput, string? StandardError, string? Error, System.TimeSpan Duration) { }
+        public ProcessOutcome(bool Started, bool Successful, int? ExitCode, string? StandardOutput, string? StandardError, string? Error, System.TimeSpan Duration, int? ProcessId = default, System.DateTimeOffset? ProcessStartedAt = default) { }
         public System.TimeSpan Duration { get; init; }
         public string? Error { get; init; }
         public int? ExitCode { get; init; }
+        public int? ProcessId { get; init; }
+        public System.DateTimeOffset? ProcessStartedAt { get; init; }
         public string? StandardError { get; init; }
         public string? StandardOutput { get; init; }
         public bool Started { get; init; }
