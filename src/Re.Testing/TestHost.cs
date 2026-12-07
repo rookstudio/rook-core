@@ -337,14 +337,9 @@ internal sealed class StubPluginBuilder : IPluginBuilder
         _commands[new CommandId(attr.Id)] = typeof(TCommand);
     }
 
-    public IComponentBuilder<TComponent> Component<TComponent>() where TComponent : class
-        => new NoopComponentBuilder<TComponent>();
-}
-
-internal sealed class NoopComponentBuilder<TComponent> : IComponentBuilder<TComponent> where TComponent : class
-{
-    public IComponentBuilder<TComponent> Migrate(int from, int to,
-        Func<System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonObject> migration) => this;
+    public void Component<TComponent>() where TComponent : class
+    {
+    }
 }
 
 internal abstract class StubImportBase

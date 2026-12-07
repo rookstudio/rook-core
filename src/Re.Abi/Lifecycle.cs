@@ -41,8 +41,8 @@ public interface IPluginBuilder
     /// <summary>Registers a command type; its id comes from <see cref="CommandAttribute"/>.</summary>
     void AddCommand<TCommand, TIn, TOut>() where TCommand : ICommand<TIn, TOut>;
 
-    /// <summary>Declares a component (store entity with a version and migrations).</summary>
-    IComponentBuilder<TComponent> Component<TComponent>() where TComponent : class;
+    /// <summary>Declares a component (a store entity with a current version).</summary>
+    void Component<TComponent>() where TComponent : class;
 }
 
 /// <summary>What a plugin sees during activation. No ambient access to the host's DI container.</summary>

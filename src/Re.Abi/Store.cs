@@ -1,8 +1,6 @@
-using System.Text.Json.Nodes;
-
 namespace Re.Abi;
 
-/// <summary>Declares a component: a stateless scheme plus a version and its migrations.</summary>
+/// <summary>Declares a component: a stateless scheme plus its current version.</summary>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class ComponentAttribute : Attribute
 {
@@ -81,11 +79,4 @@ public interface IStoreAtomic
         EntityRef entity,
         Func<T, T> update,
         CancellationToken ct = default) where T : class;
-}
-
-/// <summary>Describes a migration chain; the store refuses to load a component not at the current version.</summary>
-public interface IComponentBuilder<TComponent> where TComponent : class
-{
-    /// <summary>Registers a migration raising version <paramref name="from"/> to <paramref name="to"/>.</summary>
-    IComponentBuilder<TComponent> Migrate(int from, int to, Func<JsonObject, JsonObject> migration);
 }

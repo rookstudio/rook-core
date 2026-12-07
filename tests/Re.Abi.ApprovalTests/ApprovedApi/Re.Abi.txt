@@ -122,11 +122,6 @@ namespace Re.Abi
     {
         System.Threading.Tasks.Task<TOut> HandleAsync(TIn input, Re.Abi.IExecutionContext context, System.Threading.CancellationToken ct);
     }
-    public interface IComponentBuilder<TComponent>
-        where TComponent :  class
-    {
-        Re.Abi.IComponentBuilder<TComponent> Migrate(int from, int to, System.Func<System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonObject> migration);
-    }
     public interface IEvents
     {
         System.Threading.Tasks.Task PublishAsync<TEvent>(TEvent evt, System.Threading.CancellationToken ct = default)
@@ -178,7 +173,7 @@ namespace Re.Abi
         Re.Abi.PluginId Id { get; }
         void AddCommand<TCommand, TIn, TOut>()
             where TCommand : Re.Abi.ICommand<TIn, TOut>;
-        Re.Abi.IComponentBuilder<TComponent> Component<TComponent>()
+        void Component<TComponent>()
             where TComponent :  class;
         void Contribute<TContribution>(Re.Abi.ExtensionPointId id, System.Func<System.IServiceProvider, TContribution> factory, Re.Abi.ContributionMeta? meta = null);
         void Contribute<TContribution>(Re.Abi.ExtensionPointId id, TContribution contribution, Re.Abi.ContributionMeta? meta = null);
