@@ -31,9 +31,39 @@ namespace Re.Kernel.Contracts
         bool IsRevoked { get; }
         Re.Kernel.Contracts.ICapability Attenuate(System.Collections.Generic.IReadOnlyList<Re.Kernel.Contracts.Effect> subset);
     }
+    public interface IManagedProcessHost
+    {
+        Re.Kernel.Contracts.ManagedProcessStatus? Find(string id);
+        System.Collections.Generic.IReadOnlyList<Re.Kernel.Contracts.ManagedProcessStatus> List();
+        System.Threading.Tasks.Task<string> ReadOutputAsync(string id, int maxChars = 65536, System.Threading.CancellationToken ct = default);
+        System.Threading.Tasks.Task<Re.Kernel.Contracts.ManagedProcessStatus> StartAsync(Re.Kernel.Contracts.ManagedProcessSpec spec, System.Threading.CancellationToken ct = default);
+        System.Threading.Tasks.Task StopAsync(string id, System.Threading.CancellationToken ct = default);
+    }
     public interface IProcessStarter
     {
         System.Threading.Tasks.Task<Re.Kernel.Contracts.ProcessOutcome> StartAsync(Re.Kernel.Contracts.ProcessSpec spec, System.Threading.CancellationToken ct);
+    }
+    public sealed class ManagedProcessSpec : System.IEquatable<Re.Kernel.Contracts.ManagedProcessSpec>
+    {
+        public ManagedProcessSpec(string Executable, System.Collections.Generic.IReadOnlyList<string> Arguments, string WorkingArea, System.Collections.Generic.IReadOnlyDictionary<string, string> Environment) { }
+        public System.Collections.Generic.IReadOnlyList<string> Arguments { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Censor { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Environment { get; init; }
+        public string Executable { get; init; }
+        public bool ScrubSensitiveEnvironment { get; init; }
+        public string WorkingArea { get; init; }
+    }
+    public sealed class ManagedProcessStatus : System.IEquatable<Re.Kernel.Contracts.ManagedProcessStatus>
+    {
+        public ManagedProcessStatus(string SessionId, int? ProcessId, bool Running, int? ExitCode, string? OutputPath, System.DateTimeOffset StartedAt, string? Error, System.DateTimeOffset? ProcessStartedAt = default) { }
+        public string? Error { get; init; }
+        public int? ExitCode { get; init; }
+        public string? OutputPath { get; init; }
+        public int? ProcessId { get; init; }
+        public System.DateTimeOffset? ProcessStartedAt { get; init; }
+        public bool Running { get; init; }
+        public string SessionId { get; init; }
+        public System.DateTimeOffset StartedAt { get; init; }
     }
     public readonly struct OperationId : System.IEquatable<Re.Kernel.Contracts.OperationId>
     {
@@ -48,12 +78,13 @@ namespace Re.Kernel.Contracts
     }
     public sealed class ProcessOutcome : System.IEquatable<Re.Kernel.Contracts.ProcessOutcome>
     {
-        public ProcessOutcome(bool Started, bool Successful, int? ExitCode, string? StandardOutput, string? StandardError, string? Error, System.TimeSpan Duration, int? ProcessId = default, System.DateTimeOffset? ProcessStartedAt = default) { }
+        public ProcessOutcome(bool Started, bool Successful, int? ExitCode, string? StandardOutput, string? StandardError, string? Error, System.TimeSpan Duration, int? ProcessId = default, System.DateTimeOffset? ProcessStartedAt = default, string? SessionId = null) { }
         public System.TimeSpan Duration { get; init; }
         public string? Error { get; init; }
         public int? ExitCode { get; init; }
         public int? ProcessId { get; init; }
         public System.DateTimeOffset? ProcessStartedAt { get; init; }
+        public string? SessionId { get; init; }
         public string? StandardError { get; init; }
         public string? StandardOutput { get; init; }
         public bool Started { get; init; }
