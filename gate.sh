@@ -80,6 +80,15 @@ else
     printf '  not a git repository — content check skipped\n'
 fi
 
+step 'contract fingerprints'
+# The approval tests regenerate their baseline when an environment variable is set. A gate that
+# inherits that variable would rewrite the evidence it is supposed to check, so it refuses to run.
+[ -z "${UPDATE_API_APPROVALS:-}" ] || fail \
+  'UPDATE_API_APPROVALS is set. Regenerate the baseline deliberately, record the change with
+  scripts/contracts.sh update, then unset the variable before running the gate.'
+[ -f contracts.lock.json ] || fail 'contracts.lock.json is missing'
+./scripts/contracts.sh verify || fail 'an approved public surface does not match its recorded lock'
+
 step 'dependency direction'
 # The core is the SDK half: it must stay consumable without the launcher checkout. A RookRoot or
 # ../rook reference is the one edit that would turn a package build into a workspace build.

@@ -46,11 +46,28 @@ CI until the approved file is deliberately updated:
 UPDATE_API_APPROVALS=1 dotnet test tests/Re.Abi.ApprovalTests
 ```
 
-Review the diff in `ApprovedApi/*.txt` and commit it alongside the change. If the change is a
-decision rather than an accident, it also needs an ADR in `docs/adr/` — including a refusal: a
-type that was considered and rejected is recorded too, so the same proposal is not re-litigated
-from scratch later. The budgets, the carrier rule, the versioning rule, and the current state of
-every lock are in [docs/canon.md](docs/canon.md) and [docs/versioning.md](docs/versioning.md).
+Review the diff in `ApprovedApi/*.txt` and commit it alongside the change. A baseline edit alone
+is not enough: `contracts.lock.json` records the SHA-256 and the decision, and the gate fails when
+the two disagree. Record the change deliberately:
+
+```bash
+UPDATE_API_APPROVALS=1 dotnet test tests/Re.Abi.ApprovalTests
+scripts/contracts.sh update Re.Abi --reason "why the surface changed"
+unset UPDATE_API_APPROVALS
+./gate.sh
+```
+
+The gate refuses to run while `UPDATE_API_APPROVALS` is set, so an inherited environment cannot
+rewrite the evidence it checks. If the change is a decision rather than an accident, it also needs
+an ADR in `docs/adr/` — including a refusal: a type that was considered and rejected is recorded
+too, so the same proposal is not re-litigated from scratch later.
+
+The workspace starts in `stabilizing` mode: changes are allowed but every one is recorded. When
+the platform stabilizes, `../rook/workspace/freeze-contracts.sh` freezes every lock; after the
+locks merge, its `--promote` phase sets the workspace to `frozen`. Then a change additionally needs
+an ADR, a version bump and an explicit `ROOK_CONTRACT_CHANGE=1`. The
+budgets, the carrier rule, the versioning rule, and the current state of every lock are in
+[docs/canon.md](docs/canon.md) and [docs/versioning.md](docs/versioning.md).
 
 New mechanism does not go into `Re.Abi` or `Re.Kernel.Contracts`; it goes into a sibling
 package. The vocabulary grows by publishing a package, never by editing a frozen enum.

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "contracts": {
+    "Re.Abi": {
+      "state": "unstable",
+      "version": 1,
+      "file": "tests/Re.Abi.ApprovalTests/ApprovedApi/Re.Abi.txt",
+      "sha256": "1eb69998599d3640a8ab4acc594f99aba6cf07b38dc5a4fd013ead22b6359a53",
+      "lastDecision": {
+        "date": "2026-12-07",
+        "reason": "baseline recorded at harness introduction",
+        "adr": "",
+        "version": 1
+      }
+    },
+    "Re.Kernel.Contracts": {
+      "state": "unstable",
+      "version": 1,
+      "file": "tests/Re.Kernel.Contracts.ApprovalTests/ApprovedApi/Re.Kernel.Contracts.txt",
+      "sha256": "9b890e97ca200c82893e2e14dac438711262a11dcc1fb47ef9d843b7fe7cdc2c",
+      "lastDecision": {
+        "date": "2026-12-07",
+        "reason": "baseline recorded at harness introduction",
+        "adr": "",
+        "version": 1
+      }
+    },
+    "Re.Contracts.Commands": {
+      "state": "unstable",
+      "version": 1,
+      "file": "tests/Re.Contracts.Commands.ApprovalTests/ApprovedApi/Re.Contracts.Commands.txt",
+      "sha256": "126e0b838452f69f6373611c0028863af78539bad26074ffa98b01d3fe7d8ed3",
+      "lastDecision": {
+        "date": "2026-12-07",
+        "reason": "record the current working-tree approved baseline",
+        "adr": "",
+        "version": 1
+      }
+    },
+    "Re.Vocab.Core": {
+      "state": "unstable",
+      "version": 1,
+      "file": "tests/Re.Vocab.Core.ApprovalTests/ApprovedApi/Re.Vocab.Core.txt",
+      "sha256": "59e7dd0f432e592da45786a4d5c5146868ccd67aad87ba4e738668e7aacfde49",
+      "lastDecision": {
+        "date": "2026-12-07",
+        "reason": "baseline recorded at harness introduction",
+        "adr": "",
+        "version": 1
+      }
+    }
+  }
+}

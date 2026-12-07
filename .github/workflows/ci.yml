@@ -1,10 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  merge_group:
 
 env:
   DOTNET_NOLOGO: true
@@ -12,7 +11,7 @@ env:
 
 jobs:
   gate:
-    name: Gate
+    name: gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,3 +42,60 @@ jobs:
             echo "probe: the test baseline accepted an empty or dropped suite: $test_probe" >&2
             exit 1
           }
+
+  workspace:
+    name: workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: rookstudio/rook
+          path: rook
+          ref: main
+
+      - uses: actions/checkout@v4
+        with:
+          path: rook-core
+          fetch-depth: 0
+
+      - uses: actions/checkout@v4
+        with:
+          repository: rookstudio/rook-games
+          path: rook-games
+          ref: main
+
+      - uses: actions/checkout@v4
+        with:
+          repository: rookstudio/rook-modules
+          path: rook-modules
+          ref: main
+
+      - uses: actions/checkout@v4
+        with:
+          repository: rookstudio/rook-registry
+          path: rook-registry
+          ref: main
+
+      - uses: actions/checkout@v4
+        with:
+          repository: rookstudio/ReLib
+          path: libs/ReLib
+          ref: ffc525e7ebe80ab8c390d01815bbcdf4a9e8035e
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Hoxiee/Respect.CommandLine
+          path: Respect.CommandLine
+          ref: main
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: rook/global.json
+
+      # The conductor action comes from rook main, not from this pull request: a core change
+      # cannot weaken the checks that judge it. It verifies the lock, then builds every consumer.
+      - uses: rookstudio/rook/workspace@main
+        with:
+          caller: rook-core
+          base-sha: ${{ github.event.pull_request.base.sha || '' }}

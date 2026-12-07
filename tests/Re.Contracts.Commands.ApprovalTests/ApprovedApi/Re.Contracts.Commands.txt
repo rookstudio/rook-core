@@ -51,6 +51,28 @@ namespace Re.Contracts.Commands
         public string Prefix { get; init; }
         public System.Collections.Generic.IReadOnlyDictionary<string, object?> SiblingValues { get; init; }
     }
+    public sealed class DynamicCommandInvocation : System.IEquatable<Re.Contracts.Commands.DynamicCommandInvocation>
+    {
+        public DynamicCommandInvocation(string CommandId, System.Collections.Generic.IReadOnlyDictionary<string, object?> Values, System.Collections.Generic.IReadOnlyList<string> RawTokens, bool MachineReadable) { }
+        public string CommandId { get; init; }
+        public bool MachineReadable { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> RawTokens { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, object?> Values { get; init; }
+    }
+    public sealed class DynamicCommandSourceRegistry
+    {
+        public DynamicCommandSourceRegistry() { }
+        public System.Collections.Generic.IReadOnlyList<Re.Contracts.Commands.IDynamicCommandSource> Sources { get; }
+        public void Add(Re.Contracts.Commands.IDynamicCommandSource source) { }
+        public bool Remove(Re.Contracts.Commands.IDynamicCommandSource source) { }
+    }
+    public sealed class DynamicCompletionRequest : System.IEquatable<Re.Contracts.Commands.DynamicCompletionRequest>
+    {
+        public DynamicCompletionRequest(string CommandId, string ParameterName, Re.Contracts.Commands.CompletionRequest Request) { }
+        public string CommandId { get; init; }
+        public string ParameterName { get; init; }
+        public Re.Contracts.Commands.CompletionRequest Request { get; init; }
+    }
     [System.AttributeUsage(System.AttributeTargets.Property)]
     public sealed class FlagAttribute : System.Attribute
     {
@@ -65,6 +87,14 @@ namespace Re.Contracts.Commands
     public interface ICompletionSource
     {
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Re.Contracts.Commands.CompletionCandidate>> CompleteAsync(Re.Contracts.Commands.CompletionRequest request, System.Threading.CancellationToken ct);
+    }
+    public interface IDynamicCommandSource
+    {
+        string CommandRoot { get; }
+        string Id { get; }
+        System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Re.Contracts.Commands.CompletionCandidate>> CompleteAsync(Re.Contracts.Commands.DynamicCompletionRequest request, System.Threading.CancellationToken ct = default);
+        System.Threading.Tasks.ValueTask<object?> ExecuteAsync(Re.Contracts.Commands.DynamicCommandInvocation invocation, System.Threading.CancellationToken ct = default);
+        System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Re.Contracts.Commands.CommandDeclaration>> GetCommandsAsync(System.Threading.CancellationToken ct = default);
     }
     [System.AttributeUsage(System.AttributeTargets.Property)]
     public sealed class OptionAttribute : System.Attribute
