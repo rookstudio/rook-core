@@ -23,8 +23,8 @@ implementation. A contracts package with behaviour becomes a version every plugi
 
 | Package | Today | Lock |
 |---|---|---|
-| `Re.Abi` | 38 exported types | approved API file, domain-word grep |
-| `Re.Kernel.Contracts` | 14 | approved API file, domain grep, closed enums, wire round-trip |
+| `Re.Abi` | 43 exported types | approved API file, domain-word grep |
+| `Re.Kernel.Contracts` | 19 | approved API file, domain grep, closed enums, wire round-trip |
 | `Re.Contracts.Commands` | — | approved API file |
 | `Re.Vocab.Core` | — | approved API file, review-only: no domain grep, because its exported names are the verbs (launch, snapshot) the rule keeps out of the kernel (ADR 0005) |
 | `Re.Contracts.Games` | — | none; a noun contract predating ADR 0005, see the amendment below |

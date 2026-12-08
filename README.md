@@ -1,9 +1,10 @@
 # Rook Core
 
-The **SDK** half of [Rook]: the contract packages, the approval-locked surfaces and the conformance
-host a plugin author compiles against — and nothing else. The **app** half (the extension-point
-broker, the CLI surface, the `rl` executable) lives in the sibling `rook/` repository, which
-consumes these packages by nupkg on publish and by project reference in development.
+The **contract and ABI core** of [Rook]: the contract packages, the approval-locked surfaces and
+the conformance host. The **app** half (the extension-point broker, the CLI surface, the `rl`
+executable) and the **module SDK packages** (`Re.Module.Contracts`, `Re.Module.Sdk`) live in the
+sibling `rook/` repository, which consumes these packages by nupkg on publish and by project
+reference in development.
 
 [Rook]: https://github.com/rookstudio/rook
 
