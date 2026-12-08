@@ -1,20 +1,30 @@
-# SDK canon: the frozen surfaces and the rules that keep them frozen
+# SDK canon: the locked surfaces and the rules that keep them controlled
 
 **The operative copy, versioned with the code.** This repository is the SDK: everything a plugin
 author compiles against, and nothing else. The ADRs and this document are the canonical record;
 historical paths such as `launcher/` and `launcher-core/` in ADRs predate the repository split.
+
+**Locked, not frozen for life.** The workspace contract mode is `stabilizing`. A locked surface is
+checked against an approved API file and a recorded decision, so a change cannot happen by accident.
+It is not a claim that the API will never change, and it is not a long-term compatibility guarantee.
+A real contract freeze is a later, explicit step; see the app repository's
+[`workspace/README.md`](https://github.com/rookstudio/rook/blob/main/workspace/README.md).
+
+**Terminology.** Older ADRs and amendments use "frozen". Read that as "locked by an approval
+baseline and a recorded decision" unless the text explicitly describes the later freeze step. An ADR
+is not rewritten when the workspace stage changes; dated amendments are added instead.
 
 **Direction rule.** `rook-core` never references `rook`.
 
 **Contract-package rule.** Interfaces, records and static point declarations only — zero
 implementation. A contracts package with behaviour becomes a version every plugin must agree on.
 
-## Frozen surfaces
+## Locked surfaces
 
 | Package | Today | Lock |
 |---|---|---|
-| `Re.Abi` | 38 exported types | approved API file, domain-word grep |
-| `Re.Kernel.Contracts` | 14 | approved API file, domain grep, closed enums, wire round-trip |
+| `Re.Abi` | 43 exported types | approved API file, domain-word grep |
+| `Re.Kernel.Contracts` | 19 | approved API file, domain grep, closed enums, wire round-trip |
 | `Re.Contracts.Commands` | — | approved API file |
 | `Re.Vocab.Core` | — | approved API file, review-only: no domain grep, because its exported names are the verbs (launch, snapshot) the rule keeps out of the kernel (ADR 0005) |
 | `Re.Contracts.Games` | — | none; a noun contract predating ADR 0005, see the amendment below |
@@ -51,13 +61,14 @@ An ADR is not rewritten when reality moves past it; it gets a dated amendment no
 ## Amendments
 
 > **2026-12-04. The module host contract is version 2; no kernel carrier changed.**
-> `ModuleContract.Version` is 2 and `Re.Module.Contracts` / `Re.Module.Sdk` ship 2.0.0
-> (assembly 2.0.0.0). The change is the app-side contribution model: one `IGameStatus` per game
+> `ModuleContract.Version` is 2. `Re.Module.Contracts` / `Re.Module.Sdk` packages are version
+> `1.0.0` with assembly version `2.0.0.0`; package version and host API generation are different
+> numbers. The change is the app-side contribution model: one `IGameStatus` per game
 > through `AddGame`, a game-neutral `LauncherInstanceView` with a `Facts` dictionary, a typed
 > `LaunchRefusal` on the launch result, and the seeded `IPlatformEnvironment`, `IProcessQuery`,
 > `IJavaRuntimeProbe` and `TimeProvider` services. Rebuilt modules declare `minHostApi: 2`. The
 > loader reads the module's `Re.Module.Contracts` PE reference and refuses another major before
-> load, then checks the assembly stamp exactly. The frozen kernel carriers, their approval locks
+> load, then checks the assembly stamp exactly. The locked kernel carriers, their approval locks
 > and the carrier/domain-word rules are unchanged.
 
 > **2026-11-29. `Re.Vocab.Core` gains a review-only approval lock.** The package had no lock on the
@@ -73,7 +84,7 @@ An ADR is not rewritten when reality moves past it; it gets a dated amendment no
 > `ProcessSpec`; the kernel process boundary therefore gains no account or identity field.
 > Architecture: ADR 0007 amendment.
 
-> **2026-09-07. Archive projection adds no frozen carrier.** One application executor recognizes
+> **2026-09-07. Archive projection adds no locked carrier.** One application executor recognizes
 > an opaque payload schema and a derivation promise over ordinary `fs` effects. `StepEnvelope`,
 > `Effect`, `Payload` and the expected-fingerprint map already carry the complete request; archive
 > recipes therefore do not belong in `Re.Kernel.Contracts`. The carrier and domain-word locks are
@@ -96,7 +107,7 @@ An ADR is not rewritten when reality moves past it; it gets a dated amendment no
 > `QuestionSurvivesTheWire` and `DiagnosticSurvivesTheWire` are justified by a step reaching a
 > sandbox in another process — nothing in either repository starts one, and the only
 > `Process.Start` in the kernel is the reflink probe. The locks stay: a carrier that cannot survive
-> serialization would have to be redesigned after it froze. They are **anticipatory**.
+> serialization would have to be redesigned after it was locked. They are **anticipatory**.
 
 > **2026-09-04. Two registries of "what ecosystems exist" coexist.** `Re.Contracts.Games` contributes
 > `GameDefinition` to `re.games/definitions` (used by `rl game`), while ADR 0005's
