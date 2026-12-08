@@ -1,7 +1,16 @@
 # Contributing to Rook Core
 
 Thanks for wanting to help. This repository is the SDK: everything a plugin author compiles
-against. That shapes every rule below — most of all the frozen-surface rules.
+against. That shapes every rule below — most of all the locked-surface rules.
+
+Rook is in active development and the SDK is stabilizing. A locked surface is controlled by an
+approval file and a recorded decision; it is not a promise that the API will never change. Read
+[`rook/STATUS.md`](https://github.com/rookstudio/rook/blob/main/STATUS.md) before treating a
+package version as a long-term compatibility guarantee.
+
+At this stage, reproducible bug reports, documentation fixes, conformance failures and
+compatibility testing are the most useful contributions. Discuss a new public API or a substantial
+surface change before implementing it; see [Contributions at this stage](#contributions-at-this-stage).
 
 ## Getting set up
 
@@ -34,7 +43,7 @@ Run the gate before every commit that touches code. There is no such thing as a 
 fix for a firing rule is never a bare `#pragma`; either the code is wrong or the rule is wrong,
 and both have different fixes.
 
-## Frozen surfaces
+## Locked surfaces
 
 `Re.Abi`, `Re.Kernel.Contracts`, `Re.Contracts.Commands` and `Re.Vocab.Core` are locked: approval
 tests against recorded files in `tests/*/ApprovedApi/`. `Re.Abi` and `Re.Kernel.Contracts` also get
@@ -63,14 +72,14 @@ an ADR in `docs/adr/` — including a refusal: a type that was considered and re
 too, so the same proposal is not re-litigated from scratch later.
 
 The workspace starts in `stabilizing` mode: changes are allowed but every one is recorded. When
-the platform stabilizes, `../rook/workspace/freeze-contracts.sh` freezes every lock; after the
-locks merge, its `--promote` phase sets the workspace to `frozen`. Then a change additionally needs
-an ADR, a version bump and an explicit `ROOK_CONTRACT_CHANGE=1`. The
+the platform stabilizes, the app repository's `workspace/freeze-contracts.sh` freezes every lock;
+after the locks merge, its `--promote` phase sets the workspace to `frozen`. Then a change
+additionally needs an ADR, a version bump and an explicit `ROOK_CONTRACT_CHANGE=1`. The
 budgets, the carrier rule, the versioning rule, and the current state of every lock are in
 [docs/canon.md](docs/canon.md) and [docs/versioning.md](docs/versioning.md).
 
 New mechanism does not go into `Re.Abi` or `Re.Kernel.Contracts`; it goes into a sibling
-package. The vocabulary grows by publishing a package, never by editing a frozen enum.
+package. The vocabulary grows by publishing a package, never by editing a locked enum.
 
 ## Conventions
 
@@ -82,6 +91,20 @@ package. The vocabulary grows by publishing a package, never by editing a frozen
 - One commit = one logical change, `type(scope): imperative description` (see `AGENTS.md` for
   the full convention). No "wip", no "fix test".
 - Main branch is `main`; slice work on short kebab-case branches, merged after a green gate.
+
+## Contributions at this stage
+
+| Kind of contribution | Current policy |
+|---|---|
+| Reproducible bug reports | Welcome. |
+| Documentation fixes | Welcome. |
+| Conformance and compatibility tests | Welcome. |
+| Fixes to an existing locked surface | Discuss first; a surface change needs a recorded decision. |
+| New public API or package | Discuss first; it needs a decision and an ADR. |
+| Large architectural pull requests | Discuss first. |
+
+The SDK is not yet a supported third-party compatibility surface. Please do not start a large
+change on the assumption that a package version freezes the API.
 
 ## Reporting problems
 

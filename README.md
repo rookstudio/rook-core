@@ -1,29 +1,43 @@
 # Rook Core
 
-The **SDK** half of [Rook]: the frozen ABI, the contract packages, and the conformance
+The **SDK** half of [Rook]: the contract packages, the approval-locked surfaces and the conformance
 host a plugin author compiles against — and nothing else. The **app** half (the extension-point
 broker, the CLI surface, the `rl` executable) lives in the sibling `rook/` repository, which
 consumes these packages by nupkg on publish and by project reference in development.
 
-[Rook]: ../rook
+[Rook]: https://github.com/rookstudio/rook
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/net-10.0-512BD4.svg)](Directory.Build.props)
 
+> **Project status: active development.** Rook is early-stage and the SDK is stabilizing. Public
+> APIs may change between releases. Approval tests and contract locks make each change deliberate;
+> they are not a long-term compatibility guarantee. Read
+> [`rook/STATUS.md`](https://github.com/rookstudio/rook/blob/main/STATUS.md) for the current
+> platform position.
+
 ## Packages
 
-| Package | Kind | Purpose |
+| Package | Surface state | Purpose |
 |---|---|---|
-| `Re.Abi` | frozen | Game-agnostic mechanism API: ids, lifecycle, extension points, commands, store, jobs, events, trust, secrets. |
-| `Re.Kernel.Contracts` | frozen | Convergence-mechanics carriers: capability, step envelope, question, diagnostic, operation identity. Closed enums, wire round-trip. |
-| `Re.Contracts.Commands` | contract | Declarative command-layer types: `CommandDeclaration`, attributes, `ICompletionSource`. |
+| `Re.Abi` | approval-locked | Game-agnostic mechanism API: ids, lifecycle, extension points, commands, store, jobs, events, trust, secrets. |
+| `Re.Kernel.Contracts` | approval-locked | Convergence-mechanics carriers: capability, step envelope, question, diagnostic, operation identity. Closed enums, wire round-trip. |
+| `Re.Contracts.Commands` | approval-locked | Declarative command-layer types: `CommandDeclaration`, attributes, `ICompletionSource`. |
 | `Re.Contracts.Games` | contract | `GameDefinition` and the `re.games/definitions` extension point. |
-| `Re.Vocab.Core` | vocabulary | The verb vocabulary: aspects a game ecosystem may claim, subject kinds, promise/caveat types. Grows by publishing packages, never by editing a frozen enum. |
+| `Re.Vocab.Core` | vocabulary, review-locked | The verb vocabulary: aspects a game ecosystem may claim, subject kinds, promise/caveat types. Grows by publishing packages, never by editing a locked enum. |
 | `Re.Testing` | bench | The conformance stub-host on `Re.Abi` contracts: in-memory services plus a `TestHost` driving plugins through configure → resolve → activate. |
 
-Frozen surfaces are locked by approval tests against recorded API files and a domain-word grep;
-the locks and the rules behind them are the
-[canon](docs/canon.md), with the decisions behind them in [docs/adr/](docs/adr).
+"Approval-locked" means the exported surface is compared against a recorded API file in CI and a
+change fails until the baseline and `contracts.lock.json` are updated deliberately. The locks and
+the rules behind them are the [canon](docs/canon.md), with the decisions in [docs/adr/](docs/adr).
+
+## What this repository is not
+
+- It is not the launcher, the CLI or the desktop shell. Those live in `rook/`.
+- It is not a promise that an API will never change. The workspace is in `stabilizing` contract
+  mode; a locked surface is controlled, not frozen for the life of the project.
+- It is not a sandbox. Modules are trusted code; see the app repository's
+  [security model](https://github.com/rookstudio/rook/blob/main/docs/security.md).
 
 ## Build and test
 
@@ -31,10 +45,10 @@ the locks and the rules behind them are the
 ./gate.sh
 ```
 
-The gate is the single authority on green: build with warnings as errors (`TreatWarningsAsErrors`),
-both test suites, the skip count against a recorded baseline in both directions, and a test-count
-floor (zero tests never pass). Plain `dotnet build` / `dotnet test` work too — the gate is what a
-push is judged by.
+The gate is the single authority on green: build with warnings as errors
+(`TreatWarningsAsErrors`), both test suites, the skip count against a recorded baseline in both
+directions, and a test-count floor (zero tests never pass). Plain `dotnet build` / `dotnet test`
+work too — the gate is what a push is judged by.
 
 Requirements: the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (`global.json`
 pins `10.0.100` with `rollForward: latestFeature`). `Re.Testing` is for test hosts; every other
@@ -42,17 +56,25 @@ package is net10.0-only and stays that way.
 
 ## Versioning
 
-The core repository is at the first stable version, `1.0.0`. Every core assembly, contract and
-package uses that version; a later release changes it deliberately. The module host contract lives
-in the app repository's `Re.Module.Contracts` / `Re.Module.Sdk` packages at `2.0.0` and is versioned
-separately by `ModuleContract.Version` (currently `2`) and the manifest's `minHostApi`
-(`2` for rebuilt modules). The rule, including the pre-load PE reference check and the post-load
-assembly stamp, is in [docs/versioning.md](docs/versioning.md).
+The core repository package version is `1.0.0`. Every core assembly, contract and package uses that
+version; a later release changes it deliberately. The number is a package release line, not a claim
+that the platform ABI is frozen.
+
+The module host contract lives in the app repository's `Re.Module.Contracts` / `Re.Module.Sdk`
+packages. Those packages are version `1.0.0` with assembly version `2.0.0.0`; the host API
+generation is `ModuleContract.Version = 2`, and rebuilt modules declare `"minHostApi": 2`. Package
+version and host API generation are different numbers on purpose. The rule, including the pre-load
+PE reference check and the post-load assembly stamp, is in [docs/versioning.md](docs/versioning.md).
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The short version: the gate is green, one commit is one
-logical change, and a frozen surface changes only with an approved API file and an ADR.
+logical change, and a public-surface change updates its approval file and lock with a recorded
+reason; a decision also gets an ADR.
+
+At this stage, reproducible bug reports, documentation fixes and compatibility testing are the most
+useful contributions. Discuss a new public API or a substantial surface change before implementing
+it.
 
 ## License
 

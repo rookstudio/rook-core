@@ -4,6 +4,11 @@ Two independent numbers govern a module, and neither is a package version. `Modu
 in the app repository (`rook/src/Re.Module.Contracts/ModuleContracts.cs`); this page records the
 rule the two repositories share.
 
+Rook is in active development and the workspace contract mode is `stabilizing`. The rules below
+describe how a host API generation is identified and admitted; they are not a promise that the
+surface will never change. See
+[`rook/STATUS.md`](https://github.com/rookstudio/rook/blob/main/STATUS.md).
+
 ## `ModuleContract.Version` — the assembly contract
 
 `ModuleContract.Version` is currently **2**. It is the compile-time host API a module is built
@@ -31,8 +36,9 @@ Admission has two ordered checks:
    omits its reference; a mismatch is refused before the entry type is constructed.
 
 There is no negotiation and no best-effort load: the number identifies the surface the module's
-binaries were compiled against. The contract package on this line is `Re.Module.Contracts` /
-`Re.Module.Sdk` **2.0.0**, assembly version **2.0.0.0**.
+binaries were compiled against. The package on this line is `Re.Module.Contracts` /
+`Re.Module.Sdk` version **1.0.0**, assembly version **2.0.0.0**; the host API generation is
+`ModuleContract.Version = 2`. Package version and host API generation are different numbers.
 
 **A host API change requires a new version.** Anything a module can observe is the host API: the
 interfaces and records in `Re.Module.Sdk` (`ILauncherModule`, `IModuleBuilder`, `ModuleOptions`,
@@ -51,8 +57,8 @@ refused with a diagnostic before the assembly is loaded. `module list` and `modu
 it without loading the module, so registry and trust tooling decide distribution compatibility
 before executing anything.
 
-A module rebuilt for this line declares `"minHostApi": 2`; the scaffold writes that value and
-package version `2.0.0` by default. `minHostApi` alone does not make an old module run on a new
+A module rebuilt for this line declares `"minHostApi": 2`; the scaffold writes that value and the
+current package version. `minHostApi` alone does not make an old module run on a new
 host: the PE reference and the assembly stamp are still checked, and a contract-1 binary requires a
 rebuild. The two fields answer different questions — `minHostApi` says what the module requires,
 the reference and stamp say what it was compiled against.
@@ -71,7 +77,7 @@ The `Re.Vocab.Core` lock is deliberate and narrow. It makes every exported type 
 reviewed commit; it applies no numeric budget and no domain-word grep, because the package's
 exported names are the verbs (`launchable`, `snapshotable`) that the kernel rule keeps out of
 `Re.Abi` and `Re.Kernel.Contracts`. `AspectId` remains a string (ADR 0005): the vocabulary still
-grows by publishing a package, not by editing a frozen enum — the lock only records the surface
+grows by publishing a package, not by editing a locked enum — the lock only records the surface
 that was published.
 
 `Re.Module.Contracts` and `Re.Module.Sdk` carry their own public API baselines in the app
