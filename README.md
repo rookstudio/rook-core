@@ -8,7 +8,7 @@ reference in development.
 
 [Rook]: https://github.com/rookstudio/rook
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![.NET](https://img.shields.io/badge/net-10.0-512BD4.svg)](Directory.Build.props)
 
 > **Project status: active development.** Rook is early-stage and the SDK is stabilizing. Public
@@ -79,4 +79,4 @@ it.
 
 ## License
 
-[MIT](LICENSE)
+[Apache-2.0](LICENSE). Documentation is CC-BY-4.0; see [LICENSING.md](LICENSING.md).
