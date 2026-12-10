@@ -57,13 +57,13 @@ package is net10.0-only and stays that way.
 
 ## Versioning
 
-The core repository package version is `1.0.0`. Every core assembly, contract and package uses that
-version; a later release changes it deliberately. The number is a package release line, not a claim
+The core repository package version is `0.1.0-pre`. Every core assembly, contract and package uses
+that version; a later release changes it deliberately. The number is a package release line, not a claim
 that the platform ABI is frozen.
 
 The module host contract lives in the app repository's `Re.Module.Contracts` / `Re.Module.Sdk`
-packages. Those packages are version `1.0.0` with assembly version `2.0.0.0`; the host API
-generation is `ModuleContract.Version = 2`, and rebuilt modules declare `"minHostApi": 2`. Package
+packages. Those packages are version `0.1.0-pre` with assembly version `3.0.0.0`; the host API
+generation is `ModuleContract.Version = 3`, and rebuilt modules declare `"minHostApi": 3`. Package
 version and host API generation are different numbers on purpose. The rule, including the pre-load
 PE reference check and the post-load assembly stamp, is in [docs/versioning.md](docs/versioning.md).
 

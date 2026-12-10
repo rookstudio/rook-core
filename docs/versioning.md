@@ -37,8 +37,8 @@ Admission has two ordered checks:
 
 There is no negotiation and no best-effort load: the number identifies the surface the module's
 binaries were compiled against. The package on this line is `Re.Module.Contracts` /
-`Re.Module.Sdk` version **1.0.0**, assembly version **2.0.0.0**; the host API generation is
-`ModuleContract.Version = 2`. Package version and host API generation are different numbers.
+`Re.Module.Sdk` version **0.1.0-pre**, assembly version **3.0.0.0**; the host API generation is
+`ModuleContract.Version = 3`. Package version and host API generation are different numbers.
 
 **A host API change requires a new version.** Anything a module can observe is the host API: the
 interfaces and records in `Re.Module.Sdk` (`ILauncherModule`, `IModuleBuilder`, `ModuleOptions`,
