@@ -23,7 +23,7 @@ public class PublicApiTests
     public void AssemblyPublicApiIsStable()
     {
         var assembly = Assembly.Load(new AssemblyName(AssemblyUnderTest));
-        var api = assembly.GeneratePublicApi();
+        var api = assembly.GeneratePublicApi().Replace("\r\n", "\n");
 
         if (Environment.GetEnvironmentVariable(RegenerateEnvVar) == "1")
         {

@@ -16,7 +16,7 @@ public class PublicApiTests
     public void AssemblyPublicApiIsStable()
     {
         var assembly = Assembly.Load(new AssemblyName("Re.Abi"));
-        var api = assembly.GeneratePublicApi();
+        var api = assembly.GeneratePublicApi().Replace("\r\n", "\n");
 
         if (Environment.GetEnvironmentVariable(RegenerateEnvVar) == "1")
         {
