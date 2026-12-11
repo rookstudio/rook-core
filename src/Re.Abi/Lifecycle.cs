@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.Text.Json.Nodes;
 
 namespace Re.Abi;
 
@@ -43,6 +44,11 @@ public interface IPluginBuilder
 
     /// <summary>Declares a component (a store entity with a current version).</summary>
     void Component<TComponent>() where TComponent : class;
+
+    /// <summary>Declares a component with a migration from an older stored JSON shape. The
+    /// migration is applied only after a durable intent record; returning null refuses the
+    /// migration and leaves the old row quarantined.</summary>
+    void Component<TComponent>(Func<JsonObject, JsonObject?> migrate) where TComponent : class;
 }
 
 /// <summary>What a plugin sees during activation. No ambient access to the host's DI container.</summary>

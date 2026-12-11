@@ -3,14 +3,14 @@
   "contracts": {
     "Re.Abi": {
       "state": "unstable",
-      "version": 18,
+      "version": 19,
       "file": "tests/Re.Abi.ApprovalTests/ApprovedApi/Re.Abi.txt",
-      "sha256": "0965d7132362bacf6e4e3ca3cfb214da8f1c54944dd5641c2d52a84328f68294",
+      "sha256": "328392be98f240c3d8f6aa7038ec1c0d6133ec80350269eb01602d7dbe25f2c6",
       "lastDecision": {
         "date": "2026-12-11",
-        "reason": "Add opt-in component repair flags to ComponentAttribute",
+        "reason": "Add component migration overload to IPluginBuilder",
         "adr": "",
-        "version": 18
+        "version": 19
       }
     },
     "Re.Kernel.Contracts": {

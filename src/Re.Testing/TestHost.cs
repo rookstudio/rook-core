@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -338,6 +339,11 @@ internal sealed class StubPluginBuilder : IPluginBuilder
     }
 
     public void Component<TComponent>() where TComponent : class
+    {
+    }
+
+    public void Component<TComponent>(Func<JsonObject, JsonObject?> migrate)
+        where TComponent : class
     {
     }
 }

@@ -177,6 +177,8 @@ namespace Re.Abi
             where TCommand : Re.Abi.ICommand<TIn, TOut>;
         void Component<TComponent>()
             where TComponent :  class;
+        void Component<TComponent>(System.Func<System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonObject?> migrate)
+            where TComponent :  class;
         void Contribute<TContribution>(Re.Abi.ExtensionPointId id, System.Func<System.IServiceProvider, TContribution> factory, Re.Abi.ContributionMeta? meta = null);
         void Contribute<TContribution>(Re.Abi.ExtensionPointId id, TContribution contribution, Re.Abi.ContributionMeta? meta = null);
         void DefineExtensionPoint<TContribution>(Re.Abi.ExtensionPointId id, Re.Abi.ExtensionPointPolicy policy);
