@@ -41,18 +41,18 @@ public sealed class TestHostBuilder
 /// through this surface.</summary>
 public sealed class TestHost
 {
-    private sealed record PluginRecord(PluginId Id, IPlugin Plugin, TrustLevel Trust, PluginState State);
-
     /// <summary>A resolved extension-point contributing to the host and activation contexts.</summary>
-    internal sealed record ResolvedPoint(ExtensionPointId Id, ExtensionPointPolicy Policy,
-        List<Contribution<object?>> Contributions);
+    internal sealed record ResolvedPoint(ExtensionPointId Id, ExtensionPointPolicy Policy, Type ContributionType)
+    {
+        internal List<Contribution<object?>> Contributions { get; } = new();
+    }
 
     private readonly List<(PluginId Id, IPlugin Plugin, TrustLevel Trust)> _source;
     private readonly Dictionary<PluginId, StubPluginBuilder> _builders = new();
     private readonly Dictionary<PluginId, PluginState> _states = new();
     private readonly Dictionary<PluginId, ServiceProvider> _containers = new();
-    private ServiceProvider? _shared;
     private readonly List<ResolvedPoint> _resolved = new();
+    private readonly Dictionary<PluginId, StubActivationContext> _contexts = new();
 
     // Empty by default: a plugin author must see the refusal in their own test run.
     private readonly Dictionary<PluginId, HashSet<PermissionId>> _granted;
@@ -79,43 +79,72 @@ public sealed class TestHost
     /// <summary>Builds every plugin: configure, containers, resolve, activate.</summary>
     internal async Task<TestHost> BuildAsync(CancellationToken ct)
     {
-        // One host-wide export collection: an import resolves another plugin's export, the way the
-        // real broker shares exports instead of resolving each builder in isolation.
-        var exports = new ServiceCollection();
-
-        // Phase 1: configure.
+        // Stage declarations per plugin. A failed configuration or unavailable required import
+        // must not leave its exports available to later plugins.
         foreach (var (id, plugin, _) in _source)
         {
-            var builder = new StubPluginBuilder(id, exports);
-            plugin.Configure(builder);
+            var builder = new StubPluginBuilder(id);
             _builders[id] = builder;
+            try
+            {
+                plugin.Configure(builder);
+            }
+            catch (Exception exception)
+            {
+                FailResolution(id, new ExtensionPointId("re.configure"), exception.Message);
+            }
         }
 
-        _shared = exports.BuildServiceProvider();
-        foreach (var (id, _, _) in _source)
+        bool changed;
+        do
         {
-            _builders[id].Shared(_shared);
+            changed = false;
+            var available = Candidates().SelectMany(candidate => _builders[candidate.Id].Exports)
+                .Select(export => export.ServiceType).ToHashSet();
+            foreach (var (id, _, _) in Candidates())
+            {
+                if (_builders[id].MissingRequiredImport(available) is not { } missing)
+                    continue;
+                FailResolution(id, new ExtensionPointId("re.import"), $"required import {missing.Name} unavailable");
+                changed = true;
+            }
+        }
+        while (changed);
+
+        IServiceCollection exports = new ServiceCollection();
+        foreach (var (id, _, _) in Candidates())
+            foreach (var export in _builders[id].Exports)
+                exports.Add(export);
+        var shared = exports.BuildServiceProvider();
+        foreach (var (id, _, _) in Candidates())
+        {
+            _builders[id].Shared(shared);
             _containers[id] = _builders[id].Services.BuildServiceProvider();
-            _builders[id].ValidateImports();
         }
 
         // Phase 3: seed declared points so dynamic contributes have a home.
-        foreach (var (id, _, _) in _source)
-            foreach (var (epId, policy) in _builders[id].Declared)
+        foreach (var (id, _, _) in Candidates())
+            foreach (var (epId, policy, contributionType) in _builders[id].Declared)
                 if (_resolved.All(r => r.Id != epId))
-                    _resolved.Add(new ResolvedPoint(epId, policy, new List<Contribution<object?>>()));
+                    _resolved.Add(new ResolvedPoint(epId, policy, contributionType));
 
         // Phase 4: route static contributions; verdicts per policy and trust.
-        foreach (var (id, _, trust) in _source)
+        foreach (var (id, _, trust) in Candidates())
         {
             var builder = _builders[id];
-            foreach (var (epId, value, meta) in builder.Static)
+            foreach (var (epId, value, meta, contributionType) in builder.Static)
             {
                 var point = _resolved.FirstOrDefault(r => r.Id == epId);
                 if (point is null)
                 {
                     builder.Diag.Add(new ContributionStatus(epId, id, ContributionVerdict.UnknownToHost,
                         "no plugin declared this point"));
+                    continue;
+                }
+                if (point.ContributionType != contributionType)
+                {
+                    builder.Diag.Add(new ContributionStatus(epId, id, ContributionVerdict.Misconfigured,
+                        $"contribution type {contributionType.Name} != declared {point.ContributionType.Name}"));
                     continue;
                 }
                 if (point.Policy.MinimumTrust > trust)
@@ -146,11 +175,12 @@ public sealed class TestHost
         // Phase 5: order + Cardinality.One conflict resolution.
         foreach (var point in _resolved)
         {
-            point.Contributions.Sort((a, b) => point.Policy.Ordering switch
+            if (point.Policy.Ordering == Ordering.Priority)
             {
-                Ordering.Priority => b.Meta.Priority.CompareTo(a.Meta.Priority),
-                _ => 0 // DeclarationOrder: registration order is already list order.
-            });
+                var ordered = point.Contributions.OrderByDescending(c => c.Meta.Priority).ToArray();
+                point.Contributions.Clear();
+                point.Contributions.AddRange(ordered);
+            }
             if (point.Policy.Cardinality != Cardinality.One || point.Contributions.Count <= 1)
                 continue;
             if (point.Policy.Conflict == OnConflict.AllHonored)
@@ -173,24 +203,35 @@ public sealed class TestHost
         }
 
         // Phase 6: activate.
-        foreach (var (id, plugin, trust) in _source)
+        foreach (var (id, plugin, trust) in Candidates())
         {
             var ctx = new StubActivationContext(id, trust, _containers[id], _store, _events,
-                _jobs, _secrets, _resolved,
+                _jobs, _secrets, _resolved, _builders[id].Diag,
                 _granted.TryGetValue(id, out var grants) ? grants : new HashSet<PermissionId>());
+            _contexts[id] = ctx;
             try
             {
                 await plugin.ActivateAsync(ctx, ct);
                 _states[id] = PluginState.Active;
-                _builders[id].Diag.AddRange(ctx.AdditionalDiagnostics);
             }
             catch (Exception ex)
             {
+                Withdraw(id);
                 _states[id] = PluginState.Failed;
                 _failed = (id, ex.Message);
             }
         }
         return this;
+    }
+
+    private IEnumerable<(PluginId Id, IPlugin Plugin, TrustLevel Trust)> Candidates() =>
+        _source.Where(plugin => _states[plugin.Id] != PluginState.Failed);
+
+    private void FailResolution(PluginId id, ExtensionPointId point, string message)
+    {
+        _states[id] = PluginState.Failed;
+        _failed = (id, message);
+        _builders[id].Diag.Add(new ContributionStatus(point, id, ContributionVerdict.Misconfigured, message));
     }
 
     /// <summary>Starts building a fresh test host — the canonical test seam.</summary>
@@ -207,9 +248,12 @@ public sealed class TestHost
     public IExtensionPoint<TContribution> ExtensionPoint<TContribution>(ExtensionPointId id)
     {
         var point = _resolved.FirstOrDefault(r => r.Id == id);
-        return point is null
-            ? new EmptyExtensionPoint<TContribution>(id)
-            : new StubExtensionPoint<TContribution>(id, point.Contributions);
+        if (point is null)
+            throw new KeyNotFoundException($"Extension point '{id.Value}' is not declared.");
+        if (point.ContributionType != typeof(TContribution))
+            throw new InvalidOperationException(
+                $"Extension point '{id.Value}' is declared for {point.ContributionType.Name}, not {typeof(TContribution).Name}.");
+        return new StubExtensionPoint<TContribution>(id, point.Contributions);
     }
 
     /// <summary>A plugin's contribution verdicts.</summary>
@@ -231,22 +275,33 @@ public sealed class TestHost
             .Where(x => _states[x.Id] == PluginState.Active)
             .ToList())
         {
-            _states[id] = PluginState.Disabled;
-            await plugin.DeactivateAsync(ct);
+            try
+            {
+                await plugin.DeactivateAsync(ct);
+            }
+            catch (Exception exception)
+            {
+                _builders[id].Diag.Add(new ContributionStatus(new ExtensionPointId("re.lifecycle"), id,
+                    ContributionVerdict.Misconfigured, $"deactivation failed: {exception.Message}"));
+            }
+            finally
+            {
+                Withdraw(id);
+                _states[id] = PluginState.Disabled;
+            }
         }
+    }
+
+    private void Withdraw(PluginId id)
+    {
+        if (_contexts.Remove(id, out var context))
+            context.EndLifetime();
+        foreach (var point in _resolved)
+            point.Contributions.RemoveAll(contribution => contribution.Source == id);
     }
 
     /// <summary>The shared platform event bus.</summary>
     public IEvents Events => _events;
-}
-
-/// <summary>A no-op extension point; returned when the id was never declared.</summary>
-internal sealed class EmptyExtensionPoint<TContribution> : IExtensionPoint<TContribution>
-{
-    public EmptyExtensionPoint(ExtensionPointId id) => Id = id;
-    public ExtensionPointId Id { get; }
-    public IReadOnlyList<Contribution<TContribution>> Contributions => Array.Empty<Contribution<TContribution>>();
-    public bool TryGetSingle(out Contribution<TContribution>? only) { only = null; return false; }
 }
 
 /// <summary>Live view over the resolved contribution list.</summary>
@@ -260,8 +315,7 @@ internal sealed class StubExtensionPoint<TContribution> : IExtensionPoint<TContr
     }
     public ExtensionPointId Id { get; }
     public IReadOnlyList<Contribution<TContribution>> Contributions
-        => _inner.Where(c => c.Value is TContribution)
-                 .Select(c => new Contribution<TContribution>((TContribution)c.Value!, c.Source, c.Meta))
+        => _inner.Select(c => new Contribution<TContribution>((TContribution)c.Value!, c.Source, c.Meta))
                  .ToList();
     public bool TryGetSingle(out Contribution<TContribution>? only)
     {
@@ -275,46 +329,38 @@ internal sealed class StubExtensionPoint<TContribution> : IExtensionPoint<TContr
 /// <summary>IPluginBuilder implementation for the stub host.</summary>
 internal sealed class StubPluginBuilder : IPluginBuilder
 {
-    private readonly IServiceCollection _sharedExports;
+    internal IServiceCollection Exports { get; } = new ServiceCollection();
     private readonly List<StubImportBase> _imports = new();
     private ServiceProvider? _shared;
 
-    public StubPluginBuilder(PluginId id, IServiceCollection exports)
-    {
-        Id = id;
-        _sharedExports = exports;
-    }
+    public StubPluginBuilder(PluginId id) => Id = id;
 
     public PluginId Id { get; }
 
     internal void Shared(ServiceProvider provider) => _shared = provider;
 
-    internal void ValidateImports()
-    {
-        foreach (var import in _imports)
-            if (import.Validate() is { } status)
-                Diag.Add(status);
-    }
+    internal Type? MissingRequiredImport(HashSet<Type> available) =>
+        _imports.FirstOrDefault(import => import.Policy == ImportPolicy.Required
+            && !available.Contains(import.ServiceType))?.ServiceType;
 
-    public List<(ExtensionPointId Id, ExtensionPointPolicy Policy)> Declared { get; } = new();
-    public List<(ExtensionPointId Id, object? Value, ContributionMeta? Meta)> Static { get; } = new();
+    public List<(ExtensionPointId Id, ExtensionPointPolicy Policy, Type ContributionType)> Declared { get; } = new();
+    public List<(ExtensionPointId Id, object? Value, ContributionMeta? Meta, Type ContributionType)> Static { get; } = new();
     public List<ContributionStatus> Diag { get; } = new();
     public ServiceCollection Services { get; } = new();
     private readonly Dictionary<CommandId, Type> _commands = new();
-    private readonly List<Type> _exports = new();
 
     public void DefineExtensionPoint<TContribution>(ExtensionPointId id, ExtensionPointPolicy policy)
-        => Declared.Add((id, policy));
+        => Declared.Add((id, policy, typeof(TContribution)));
 
     public void Contribute<TContribution>(ExtensionPointId id, TContribution contribution, ContributionMeta? meta = null)
-        => Static.Add((id, contribution, meta));
+        => Static.Add((id, contribution, meta, typeof(TContribution)));
 
     public void Contribute<TContribution>(ExtensionPointId id, Func<IServiceProvider, TContribution> factory, ContributionMeta? meta = null)
-        => Static.Add((id, new LazyContribution(provider => factory(provider)), meta));
+        => Static.Add((id, new LazyContribution(provider => factory(provider)), meta, typeof(TContribution)));
 
     public void Export<TService>(Func<IServiceProvider, TService> factory) where TService : class
     {
-        _sharedExports.AddSingleton(_ => factory(_shared ?? throw new InvalidOperationException(
+        Exports.AddSingleton(_ => factory(_shared ?? throw new InvalidOperationException(
             "an export cannot be resolved before the host finishes configuring plugins")));
         // The plugin's own container is what Host.Services(id) exposes and what a fixture resolves
         // an exported contract from; forward it to the one shared instance instead of building a
@@ -324,7 +370,7 @@ internal sealed class StubPluginBuilder : IPluginBuilder
 
     public IImport<TService> Import<TService>(ImportPolicy policy = ImportPolicy.Optional) where TService : class
     {
-        var import = new StubImport<TService>(Id, policy, () => _shared?.GetService<TService>());
+        var import = new StubImport<TService>(policy, () => _shared?.GetService<TService>());
         _imports.Add(import);
         return import;
     }
@@ -350,39 +396,19 @@ internal sealed class StubPluginBuilder : IPluginBuilder
 
 internal abstract class StubImportBase
 {
-    protected StubImportBase(PluginId id, ImportPolicy policy)
-    {
-        Id = id;
-        Policy = policy;
-    }
-
-    protected PluginId Id { get; }
-    protected ImportPolicy Policy { get; }
-
-    internal ContributionStatus? Validate()
-    {
-        if (Resolve() is not null)
-            return null;
-        return Policy == ImportPolicy.Required
-            ? new ContributionStatus(new ExtensionPointId("<import>"), Id,
-                ContributionVerdict.Misconfigured, $"required import {TypeName} unavailable")
-            : new ContributionStatus(new ExtensionPointId("<import>"), Id,
-                ContributionVerdict.Superseded, $"optional import {TypeName} unavailable");
-    }
-
-    protected abstract object? Resolve();
-    protected abstract string TypeName { get; }
+    internal abstract Type ServiceType { get; }
+    internal abstract ImportPolicy Policy { get; }
 }
 
-internal sealed class StubImport<TService>(PluginId id, ImportPolicy policy,
-    Func<TService?> resolve) : StubImportBase(id, policy), IImport<TService> where TService : class
+internal sealed class StubImport<TService>(ImportPolicy policy, Func<TService?> resolve)
+    : StubImportBase, IImport<TService> where TService : class
 {
+    internal override Type ServiceType => typeof(TService);
+    internal override ImportPolicy Policy => policy;
     public bool IsAvailable => resolve() is not null;
     public TService Value => resolve() ?? throw new InvalidOperationException(
-        $"Required import {typeof(TService).Name} is unavailable");
+        $"Import {typeof(TService).Name} is unavailable");
     public bool TryGet(out TService? service) { service = resolve(); return service is not null; }
-    protected override object? Resolve() => resolve();
-    protected override string TypeName => typeof(TService).Name;
 }
 
 /// <summary>A contribution factory that the host invokes after every plugin container exists,
@@ -393,7 +419,8 @@ internal sealed record LazyContribution(Func<IServiceProvider, object?> Factory)
 internal sealed class StubActivationContext : IActivationContext
 {
     private readonly List<TestHost.ResolvedPoint> _points;
-    private readonly List<ContributionStatus> _additional = new();
+    private readonly List<ContributionStatus> _diagnostics;
+    private readonly CancellationTokenSource _lifetime = new();
     private readonly InMemoryStore _store;
     private readonly InMemoryEvents _events;
     private readonly InMemoryJobs _jobs;
@@ -402,7 +429,7 @@ internal sealed class StubActivationContext : IActivationContext
 
     internal StubActivationContext(PluginId id, TrustLevel trust, ServiceProvider container,
         InMemoryStore store, InMemoryEvents events, InMemoryJobs jobs, InMemorySecretVault secrets,
-        List<TestHost.ResolvedPoint> points, HashSet<PermissionId> granted)
+        List<TestHost.ResolvedPoint> points, List<ContributionStatus> diagnostics, HashSet<PermissionId> granted)
     {
         _granted = granted;
         Id = id;
@@ -413,6 +440,8 @@ internal sealed class StubActivationContext : IActivationContext
         _jobs = jobs;
         _secrets = secrets;
         _points = points;
+        _diagnostics = diagnostics;
+        Lifetime = _lifetime.Token;
     }
 
     public PluginId Id { get; }
@@ -425,23 +454,56 @@ internal sealed class StubActivationContext : IActivationContext
     // Scoped to this plugin, matching the app broker: a reference another plugin stored is refused.
     public ISecretVault Secrets => new ScopedSecretVault(_secrets, Id);
     public IServiceProvider Services { get; }
-    public CancellationToken Lifetime { get; } = CancellationToken.None;
+    public CancellationToken Lifetime { get; }
+
+    internal void EndLifetime()
+    {
+        try
+        {
+            _lifetime.Cancel();
+        }
+        catch (AggregateException)
+        {
+            // Cancellation callbacks must not block withdrawal of the plugin's runtime state.
+        }
+        finally
+        {
+            _lifetime.Dispose();
+        }
+    }
 
     public IExtensionPoint<TContribution> ExtensionPoint<TContribution>(ExtensionPointId id)
     {
         var point = _points.FirstOrDefault(r => r.Id == id);
-        return point is null
-            ? new EmptyExtensionPoint<TContribution>(id)
-            : new StubExtensionPoint<TContribution>(id, point.Contributions);
+        if (point is null)
+            throw new KeyNotFoundException($"Extension point '{id.Value}' is not declared.");
+        if (point.ContributionType != typeof(TContribution))
+            throw new InvalidOperationException(
+                $"Extension point '{id.Value}' is declared for {point.ContributionType.Name}, not {typeof(TContribution).Name}.");
+        return new StubExtensionPoint<TContribution>(id, point.Contributions);
     }
 
     public IDisposable Contribute<TContribution>(ExtensionPointId id, TContribution contribution, ContributionMeta? meta = null)
     {
         var point = _points.FirstOrDefault(r => r.Id == id);
+        if (Lifetime.IsCancellationRequested)
+            return new NoopDisposable();
         if (point is null)
         {
-            _additional.Add(new ContributionStatus(id, Id, ContributionVerdict.UnknownToHost,
+            _diagnostics.Add(new ContributionStatus(id, Id, ContributionVerdict.UnknownToHost,
                 "no plugin declared this point"));
+            return new NoopDisposable();
+        }
+        if (point.ContributionType != typeof(TContribution))
+        {
+            _diagnostics.Add(new ContributionStatus(id, Id, ContributionVerdict.Misconfigured,
+                $"contribution type {typeof(TContribution).Name} != declared {point.ContributionType.Name}"));
+            return new NoopDisposable();
+        }
+        if (point.Policy.MinimumTrust > Trust)
+        {
+            _diagnostics.Add(new ContributionStatus(id, Id, ContributionVerdict.DeniedByTrust,
+                $"trust {Trust} below minimum {point.Policy.MinimumTrust}"));
             return new NoopDisposable();
         }
         var entry = new Contribution<object?>(contribution, Id, meta ?? new ContributionMeta());
@@ -452,9 +514,7 @@ internal sealed class StubActivationContext : IActivationContext
     // Denied unless granted, matching the real host; a stub that grants everything lets a plugin pass its tests and fail in front of a user.
     public bool HasPermission(PermissionId permission) => _granted.Contains(permission);
 
-    public IReadOnlyList<ContributionStatus> Diagnostics => _additional;
-
-    internal IReadOnlyList<ContributionStatus> AdditionalDiagnostics => _additional;
+    public IReadOnlyList<ContributionStatus> Diagnostics => _diagnostics;
 
     private sealed class NoopDisposable : IDisposable
     {
