@@ -3,14 +3,14 @@
   "contracts": {
     "Re.Abi": {
       "state": "unstable",
-      "version": 1,
+      "version": 18,
       "file": "tests/Re.Abi.ApprovalTests/ApprovedApi/Re.Abi.txt",
-      "sha256": "1eb69998599d3640a8ab4acc594f99aba6cf07b38dc5a4fd013ead22b6359a53",
+      "sha256": "0965d7132362bacf6e4e3ca3cfb214da8f1c54944dd5641c2d52a84328f68294",
       "lastDecision": {
-        "date": "2026-12-07",
-        "reason": "baseline recorded at harness introduction",
+        "date": "2026-12-11",
+        "reason": "Add opt-in component repair flags to ComponentAttribute",
         "adr": "",
-        "version": 1
+        "version": 18
       }
     },
     "Re.Kernel.Contracts": {

@@ -49,6 +49,8 @@ namespace Re.Abi
     {
         public ComponentAttribute(string id, int version) { }
         public string Id { get; }
+        public bool Repair { get; init; }
+        public bool SilentRepair { get; init; }
         public int Version { get; }
     }
     public sealed class ContributionMeta : System.IEquatable<Re.Abi.ContributionMeta>
