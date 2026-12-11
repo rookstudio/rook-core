@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\shared\ApiLock.cs" Link="ApiLock.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Re.Vocab.Core\Re.Vocab.Core.csproj" />

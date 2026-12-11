@@ -19,10 +19,9 @@ jobs:
         with:
           global-json-file: global.json
 
-      # The gate is the single authority on green: build with warnings as errors, both
+      # The gate is the single authority on green: build with warnings as errors, all
       # suites, the skip count against its recorded baseline, and the English-only content
-      # check. CI runs exactly it and nothing of its own — a divergence between local and
-      # CI green is a gate bug, not a build difference.
+      # check. Windows also runs the tests to guard platform-dependent API generation.
       - run: ./gate.sh
 
       - name: Verify the gate can fail
@@ -42,6 +41,16 @@ jobs:
             echo "probe: the test baseline accepted an empty or dropped suite: $test_probe" >&2
             exit 1
           }
+
+  windows-tests:
+    name: Windows tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test --nologo
 
   workspace:
     name: workspace

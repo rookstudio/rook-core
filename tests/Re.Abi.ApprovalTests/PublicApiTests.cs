@@ -1,6 +1,5 @@
 using System.Reflection;
 using FluentAssertions;
-using PublicApiGenerator;
 using Re.ApiLocks;
 
 namespace Re.Abi.ApprovalTests;
@@ -8,39 +7,12 @@ namespace Re.Abi.ApprovalTests;
 /// <summary>Locks the public API of Re.Abi against accidental drift; any change fails a test until the approved file is deliberately updated.</summary>
 public class PublicApiTests
 {
-    private const string RegenerateEnvVar = "UPDATE_API_APPROVALS";
     private const string ApprovedFileName = "Re.Abi.txt";
     private const string AllowlistFileName = "domain-allowlist.txt";
 
     [Fact]
-    public void AssemblyPublicApiIsStable()
-    {
-        var assembly = Assembly.Load(new AssemblyName("Re.Abi"));
-        var api = assembly.GeneratePublicApi();
-
-        if (Environment.GetEnvironmentVariable(RegenerateEnvVar) == "1")
-        {
-            var projectDir = FindProjectDir();
-            Directory.CreateDirectory(Path.Combine(projectDir, "ApprovedApi"));
-            File.WriteAllText(Path.Combine(projectDir, "ApprovedApi", ApprovedFileName), api);
-            return;
-        }
-
-        var approvedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi", ApprovedFileName);
-        if (!File.Exists(approvedPath))
-        {
-            var receivedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi",
-                $"{Path.GetFileNameWithoutExtension(ApprovedFileName)}.received.txt");
-            Directory.CreateDirectory(Path.GetDirectoryName(receivedPath)!);
-            File.WriteAllText(receivedPath, api);
-            Assert.Fail(
-                $"No approved API file '{ApprovedFileName}'. Generated '{Path.GetFullPath(receivedPath)}'. " +
-                $"Review it, commit it as ApprovedApi/{ApprovedFileName}, or rerun with {RegenerateEnvVar}=1.");
-        }
-
-        var approved = File.ReadAllText(approvedPath);
-        Assert.Equal(approved, api);
-    }
+    public void AssemblyPublicApiIsStable() =>
+        ApiLock.AssertApproved(Assembly.Load(new AssemblyName("Re.Abi")), ApprovedFileName);
 
     [Fact]
     public void PublicApiIsDomainAgnostic()
@@ -95,17 +67,4 @@ public class PublicApiTests
         ApiLock.FindDomainViolations(identifiers, allowlistTokens);
 
     private static IReadOnlyList<string> ReadAllowlist() => ApiLock.ReadAllowlist(AllowlistFileName);
-
-    private static string FindProjectDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "Re.Abi.ApprovalTests.csproj")))
-                return dir.FullName;
-            dir = dir.Parent;
-        }
-
-        throw new InvalidOperationException("Could not locate Re.Abi.ApprovalTests project directory.");
-    }
 }

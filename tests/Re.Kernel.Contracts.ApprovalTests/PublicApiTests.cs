@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
 using FluentAssertions;
-using PublicApiGenerator;
 using Re.Abi;
 using Re.ApiLocks;
 
@@ -10,7 +9,6 @@ namespace Re.Kernel.Contracts.ApprovalTests;
 /// <summary>Locks the Re.Kernel.Contracts public API: approval baseline, domain-word grep, and JSON serializability (these types cross a process boundary to a sandboxed executor).</summary>
 public class PublicApiTests
 {
-    private const string RegenerateEnvVar = "UPDATE_API_APPROVALS";
     private const string ApprovedFileName = "Re.Kernel.Contracts.txt";
     private const string AllowlistFileName = "domain-allowlist.txt";
     private const string AssemblyUnderTest = "Re.Kernel.Contracts";
@@ -20,33 +18,8 @@ public class PublicApiTests
     private const int EnumMemberCeiling = 3;
 
     [Fact]
-    public void AssemblyPublicApiIsStable()
-    {
-        var assembly = Assembly.Load(new AssemblyName(AssemblyUnderTest));
-        var api = assembly.GeneratePublicApi();
-
-        if (Environment.GetEnvironmentVariable(RegenerateEnvVar) == "1")
-        {
-            var projectDir = FindProjectDir();
-            Directory.CreateDirectory(Path.Combine(projectDir, "ApprovedApi"));
-            File.WriteAllText(Path.Combine(projectDir, "ApprovedApi", ApprovedFileName), api);
-            return;
-        }
-
-        var approvedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi", ApprovedFileName);
-        if (!File.Exists(approvedPath))
-        {
-            var receivedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi",
-                $"{Path.GetFileNameWithoutExtension(ApprovedFileName)}.received.txt");
-            Directory.CreateDirectory(Path.GetDirectoryName(receivedPath)!);
-            File.WriteAllText(receivedPath, api);
-            Assert.Fail(
-                $"No approved API file '{ApprovedFileName}'. Generated '{Path.GetFullPath(receivedPath)}'. " +
-                $"Review it, commit it as ApprovedApi/{ApprovedFileName}, or rerun with {RegenerateEnvVar}=1.");
-        }
-
-        File.ReadAllText(approvedPath).Should().Be(api);
-    }
+    public void AssemblyPublicApiIsStable() =>
+        ApiLock.AssertApproved(Assembly.Load(new AssemblyName(AssemblyUnderTest)), ApprovedFileName);
 
     [Fact]
     public void PublicApiIsDomainAgnostic()
@@ -234,14 +207,5 @@ public class PublicApiTests
         Action check = () => ApiLock.FindDomainViolations(
             new[] { "IFoo" }, new[] { "Anything.ThatIsNotThere" });
         check.Should().Throw<InvalidOperationException>();
-    }
-
-    private static string FindProjectDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null &&
-               !File.Exists(Path.Combine(dir.FullName, "Re.Kernel.Contracts.ApprovalTests.csproj")))
-            dir = dir.Parent;
-        return dir!.FullName;
     }
 }

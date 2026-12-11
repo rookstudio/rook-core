@@ -1,10 +1,49 @@
 using System.Reflection;
+using PublicApiGenerator;
+using Xunit;
 
 namespace Re.ApiLocks;
 
 /// <summary>Shared mechanics for the public-API locks, so every contract package is held to the same rule; linked into each approval test project by source include, not a shipped package.</summary>
 internal static class ApiLock
 {
+    internal static void AssertApproved(Assembly assembly, string approvedFileName)
+    {
+        const string regenerateEnvVar = "UPDATE_API_APPROVALS";
+        var api = NormalizeLineEndings(assembly.GeneratePublicApi());
+
+        if (Environment.GetEnvironmentVariable(regenerateEnvVar) == "1")
+        {
+            var projectFile = $"{typeof(ApiLock).Assembly.GetName().Name}.csproj";
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, projectFile)))
+                dir = dir.Parent;
+            if (dir is null)
+                throw new InvalidOperationException($"Could not locate {projectFile}.");
+
+            var approvedDir = Path.Combine(dir.FullName, "ApprovedApi");
+            Directory.CreateDirectory(approvedDir);
+            File.WriteAllText(Path.Combine(approvedDir, approvedFileName), api);
+            return;
+        }
+
+        var approvedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi", approvedFileName);
+        if (!File.Exists(approvedPath))
+        {
+            var receivedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi",
+                $"{Path.GetFileNameWithoutExtension(approvedFileName)}.received.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(receivedPath)!);
+            File.WriteAllText(receivedPath, api);
+            Assert.Fail($"No approved API file '{approvedFileName}'. Generated '{receivedPath}'. " +
+                $"Review it, commit it as ApprovedApi/{approvedFileName}, or rerun with {regenerateEnvVar}=1.");
+        }
+
+        Assert.Equal(NormalizeLineEndings(File.ReadAllText(approvedPath)), api);
+    }
+
+    internal static string NormalizeLineEndings(string text) =>
+        text.Replace("\r\n", "\n", StringComparison.Ordinal);
+
     /// <summary>The domain words no kernel-layer package may contain (design law 1, §12.1); matched as whole words, case-insensitively, with plurals spelled out.</summary>
     internal static readonly string[] DomainWords =
     {

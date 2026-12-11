@@ -1,46 +1,19 @@
 using System.Reflection;
 using System.Text.Json;
 using FluentAssertions;
-using PublicApiGenerator;
 using Re.Abi;
+using Re.ApiLocks;
 
 namespace Re.Contracts.Commands.ApprovalTests;
 
 /// <summary>Locks the Re.Contracts.Commands public API against drift, and checks that every declaration type round-trips through System.Text.Json.</summary>
 public class PublicApiTests
 {
-    private const string RegenerateEnvVar = "UPDATE_API_APPROVALS";
     private const string ApprovedFileName = "Re.Contracts.Commands.txt";
 
     [Fact]
-    public void AssemblyPublicApiIsStable()
-    {
-        var assembly = Assembly.Load(new AssemblyName("Re.Contracts.Commands"));
-        var api = assembly.GeneratePublicApi();
-
-        if (Environment.GetEnvironmentVariable(RegenerateEnvVar) == "1")
-        {
-            var projectDir = FindProjectDir();
-            Directory.CreateDirectory(Path.Combine(projectDir, "ApprovedApi"));
-            File.WriteAllText(Path.Combine(projectDir, "ApprovedApi", ApprovedFileName), api);
-            return;
-        }
-
-        var approvedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi", ApprovedFileName);
-        if (!File.Exists(approvedPath))
-        {
-            var receivedPath = Path.Combine(AppContext.BaseDirectory, "ApprovedApi",
-                $"{Path.GetFileNameWithoutExtension(ApprovedFileName)}.received.txt");
-            Directory.CreateDirectory(Path.GetDirectoryName(receivedPath)!);
-            File.WriteAllText(receivedPath, api);
-            Assert.Fail(
-                $"No approved API file '{ApprovedFileName}'. Generated '{Path.GetFullPath(receivedPath)}'. " +
-                $"Review it, commit it as ApprovedApi/{ApprovedFileName}, or rerun with {RegenerateEnvVar}=1.");
-        }
-
-        var approved = File.ReadAllText(approvedPath);
-        Assert.Equal(approved, api);
-    }
+    public void AssemblyPublicApiIsStable() =>
+        ApiLock.AssertApproved(Assembly.Load(new AssemblyName("Re.Contracts.Commands")), ApprovedFileName);
 
     [Fact]
     public void DeclarationRoundTripsThroughJson()
@@ -66,13 +39,5 @@ public class PublicApiTests
 
         var roundTrip = JsonSerializer.Deserialize<CommandDeclaration>(json);
         roundTrip.Should().BeEquivalentTo(declaration);
-    }
-
-    private static string FindProjectDir()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Re.Contracts.Commands.ApprovalTests.csproj")))
-            dir = dir.Parent;
-        return dir!.FullName;
     }
 }
