@@ -13,7 +13,7 @@ namespace Re.Kernel.Contracts;
 /// <param name="Secrets">Secret references keyed by placeholders in arguments or environment values;
 /// values exist only inside the vault callback that starts and supervises the child.</param>
 /// <param name="WaitForExit">Whether the child is supervised through exit.</param>
-/// <param name="Censor">Literal values to replace in captured output, by replacement text.</param>
+/// <param name="Censor">Replacement text keyed by the literal to redact in captured output.</param>
 /// <param name="Ownership">Whether the platform supervises the child or intentionally hands it off.</param>
 public sealed record ProcessSpec(
     string Executable,
@@ -26,32 +26,38 @@ public sealed record ProcessSpec(
     IReadOnlyDictionary<string, string> Censor,
     ProcessOwnership Ownership)
 {
-    /// <summary>Whether inherited environment variables whose names look like credentials are
-    /// removed before <see cref="Environment"/> is applied. Defaults to true so a launcher secret
-    /// cannot leak into a game just because it was present in the caller's shell. A variable the
-    /// request names explicitly is always kept: that is a deliberate projection, not inheritance.</summary>
+    /// <summary>Whether inherited environment variables are limited to the platform allowlist.
+    /// Defaults to true. Explicit additions are applied separately and are not inheritance.</summary>
     public bool ScrubSensitiveEnvironment { get; init; } = true;
+
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append("Arguments = [redacted], Environment = [redacted], Secrets = [redacted], Censor = [redacted]");
+        return true;
+    }
 }
 
-/// <summary>The one place that decides which inherited environment variable names are treated as
-/// credentials. The check is deliberately name-based and conservative: a process must opt in by
-/// naming the variable in its request, which is exactly the explicit-projection path.</summary>
+/// <summary>Decides which environment variable names must not be inherited implicitly by a child.
+/// Unknown names require an explicit projection in the process request.</summary>
 public static class SensitiveEnvironment
 {
-    private static readonly string[] Markers =
-    [
-        "PASSWORD", "PASSWD", "SECRET", "TOKEN", "CREDENTIAL", "API_KEY",
-        "APIKEY", "PRIVATE_KEY", "ACCESS_KEY", "AUTH_KEY",
-    ];
+    private static readonly HashSet<string> Inheritable = new(
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
+    {
+        "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TMP", "TEMP", "TERM",
+        "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "LC_MESSAGES", "LC_NUMERIC", "LC_TIME",
+        "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR",
+        "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_DATA_DIRS",
+        "XDG_CONFIG_DIRS", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE",
+        "SystemRoot", "SystemDrive", "ComSpec", "WINDIR", "USERPROFILE", "USERNAME",
+        "APPDATA", "LOCALAPPDATA", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+    };
 
-    /// <summary>True when a variable name carries a credential-shaped marker.</summary>
+    /// <summary>True when a name is not approved for implicit inheritance.</summary>
     public static bool IsSensitive(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        foreach (var marker in Markers)
-            if (name.Contains(marker, StringComparison.OrdinalIgnoreCase))
-                return true;
-        return false;
+        return !Inheritable.Contains(name);
     }
 }
 
@@ -119,6 +125,12 @@ public sealed record ManagedProcessSpec(
 
     /// <summary>Whether inherited credential-shaped variables are removed. Defaults to true.</summary>
     public bool ScrubSensitiveEnvironment { get; init; } = true;
+
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append("Arguments = [redacted], Environment = [redacted], Censor = [redacted]");
+        return true;
+    }
 }
 
 /// <summary>A point-in-time view of one managed process session. It carries no arguments,

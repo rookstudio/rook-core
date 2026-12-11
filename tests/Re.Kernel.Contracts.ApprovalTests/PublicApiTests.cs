@@ -100,10 +100,48 @@ public class PublicApiTests
         var roundTrip = JsonSerializer.Deserialize<ProcessSpec>(json)!;
 
         roundTrip.Should().BeEquivalentTo(spec);
-        json.Should().Contain("secret://plugin/session");
-        json.Should().NotContain("resolved-secret-value",
-            "the carrier contains references and placeholders, never secret values");
+        using var document = JsonDocument.Parse(json);
+        var wire = document.RootElement;
+        var secret = wire.GetProperty("Secrets").GetProperty("{token}");
+        secret.EnumerateObject().Select(property => property.Name).Should().Equal("Value");
+        secret.GetProperty("Value").GetString().Should().Be("secret://plugin/session");
+        wire.GetProperty("Arguments")[3].GetString().Should().Be("{token}");
     }
+
+    [Fact]
+    public void ManagedProcessSpecDoesNotFormatSecretBearingCollections()
+    {
+        // These implementations render their contents, unlike List and Dictionary by default.
+        var arguments = new PrintableArguments { "argv-secret" };
+        var environment = new PrintableDictionary { ["EXAMPLE"] = "env-secret" };
+        var censor = new PrintableDictionary { ["censor-secret"] = "[secret]" };
+        var spec = new ManagedProcessSpec("runtime", arguments, "workspace", environment) { Censor = censor };
+
+        var diagnostic = spec.ToString();
+
+        diagnostic.Should().Contain(nameof(ManagedProcessSpec)).And.Contain("[redacted]");
+        diagnostic.Should().NotContain("argv-secret").And.NotContain("env-secret").And.NotContain("censor-secret");
+    }
+
+    private sealed class PrintableArguments : List<string>
+    {
+        public override string ToString() => string.Join(", ", this);
+    }
+
+    private sealed class PrintableDictionary : Dictionary<string, string>
+    {
+        public override string ToString() => string.Join(", ", this);
+    }
+
+    [Theory]
+    [InlineData("DB_PASS", true)]
+    [InlineData("Cookie", true)]
+    [InlineData("SSH_AUTH_SOCK", true)]
+    [InlineData("LD_PRELOAD", true)]
+    [InlineData("PATH", false)]
+    [InlineData("HOME", false)]
+    public void OnlyAllowlistedNamesAreInherited(string name, bool blocked) =>
+        SensitiveEnvironment.IsSensitive(name).Should().Be(blocked);
 
     [Fact]
     public void ProcessOutcomeSurvivesTheWire()
