@@ -19,11 +19,12 @@ public sealed class ComponentAttribute : Attribute
 
     /// <summary>Allow an older row to be repaired by re-reading its JSON as the current shape
     /// and writing it back at <see cref="Version"/>. The bytes are never dropped; a payload that
-    /// does not deserialize is still quarantined.</summary>
+    /// does not deserialize is still quarantined. A successful repair is recorded in
+    /// <c>ComponentStore.Repairs</c> for a diagnostic surface.</summary>
     public bool Repair { get; init; }
 
-    /// <summary>Repair without surfacing a quarantine-style warning. The repair still rewrites
-    /// the row at <see cref="Version"/>; a shape mismatch is still quarantined.</summary>
+    /// <summary>Repair without recording a repair entry. The repair still rewrites the row at
+    /// <see cref="Version"/>; a shape mismatch is still quarantined.</summary>
     public bool SilentRepair { get; init; }
 }
 
