@@ -12,9 +12,9 @@ public interface IDynamicCommandSource
     /// a command name and carries no routing authority.</summary>
     string Id { get; }
 
-    /// <summary>The command-id namespace this source owns, for example <c>dyn.test</c> or
-    /// <c>recipe</c>. The host refuses a declaration whose id is outside this root, so one source
-    /// cannot mount itself inside another module's stable namespace. Defaults to <see cref="Id"/>.</summary>
+    /// <summary>The command-id namespace this source declares, for example <c>dyn.test</c> or
+    /// <c>recipe</c>. The host refuses declarations outside this root. Declaring a root does not
+    /// prove ownership. Defaults to <see cref="Id"/>.</summary>
     string CommandRoot => Id;
 
     /// <summary>Returns the commands the source currently owns. A malformed declaration is the
@@ -58,7 +58,7 @@ public sealed record DynamicCompletionRequest(
 public sealed class DynamicCommandSourceRegistry
 {
     private readonly Lock _gate = new();
-    private readonly List<IDynamicCommandSource> _sources = [];
+    private readonly List<(string Id, IDynamicCommandSource Source)> _sources = [];
 
     /// <summary>The sources currently registered, in registration order. The snapshot is safe to
     /// enumerate while another thread adds or removes.</summary>
@@ -67,22 +67,25 @@ public sealed class DynamicCommandSourceRegistry
         get
         {
             lock (_gate)
-                return [.. _sources];
+                return _sources.Select(entry => entry.Source).ToArray();
         }
     }
 
-    /// <summary>Adds one source. A source with the same id replaces the previous registration, so
-    /// a module generation can re-register under its stable identity without a stale duplicate.</summary>
+    /// <summary>Registers a source once. A different source with the same id is refused;
+    /// the owner must remove the previous registration before replacing it.</summary>
     public void Add(IDynamicCommandSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (string.IsNullOrWhiteSpace(source.Id))
+        var id = source.Id;
+        if (string.IsNullOrWhiteSpace(id))
             throw new ArgumentException("A dynamic command source needs an id.", nameof(source));
         lock (_gate)
         {
-            _sources.RemoveAll(existing =>
-                string.Equals(existing.Id, source.Id, StringComparison.Ordinal));
-            _sources.Add(source);
+            if (_sources.Any(entry => ReferenceEquals(entry.Source, source)))
+                return;
+            if (_sources.Any(entry => string.Equals(entry.Id, id, StringComparison.Ordinal)))
+                throw new InvalidOperationException($"A dynamic command source with id '{id}' is already registered.");
+            _sources.Add((id, source));
         }
     }
 
@@ -91,6 +94,6 @@ public sealed class DynamicCommandSourceRegistry
     {
         ArgumentNullException.ThrowIfNull(source);
         lock (_gate)
-            return _sources.Remove(source);
+            return _sources.RemoveAll(entry => ReferenceEquals(entry.Source, source)) > 0;
     }
 }
