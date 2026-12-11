@@ -24,5 +24,5 @@ consuming host, and reports about a specific host belong there.
 
 ## Supported versions
 
-Only the latest published release receives security fixes. Pre-release (`-preview`) versions are
-not supported.
+The `0.1.0-pre` package line is under active development. Report issues against current `main`;
+fixes target current development, not a maintained backport branch.

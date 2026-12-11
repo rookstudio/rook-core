@@ -9,8 +9,8 @@ namespace Re.Contracts.Commands;
 /// <remarks>
 /// With a <c>/</c> the prefix is the part before it and the local path the part after; without
 /// one the first dotted segment is the namespace and the rest is the path
-/// (<c>re.cli/game.select</c> and <c>re.cli.game.select</c> both answer as <c>game select</c>
-/// under <c>re.cli</c>).
+/// (<c>re.cli/game.select</c> gives <c>game select</c> under <c>re.cli</c>, while
+/// <c>re.cli.game.select</c> gives <c>cli game select</c> under <c>re</c>).
 /// </remarks>
 public static class CommandPath
 {
