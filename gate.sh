@@ -12,6 +12,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+# The workspace is several repositories, but project references share obj/bin. Serialize the whole
+# gate when the conductor is checked out beside this repository; a standalone checkout (CI's gate
+# job) has no sibling to race with and runs directly.
+if [ -z "${ROOK_BUILD_LOCK_HELD:-}" ] && [ -x ../rook/workspace/with-build-lock.sh ]; then
+    exec ../rook/workspace/with-build-lock.sh "$0" "$@"
+fi
+
 # Deliberate, not incidental: raise it only together with the Skip that justifies it, and lower it
 # only when the mechanism arrived and the test turned green on its own.
 EXPECTED_SKIPS=0
