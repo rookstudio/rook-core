@@ -63,15 +63,26 @@ public sealed class CommandAttribute : Attribute
     /// seam for generated forms.</summary>
     public string? Preflight { get; set; }
 
-    /// <summary>Name of the typed payload this command returns in its machine result, or null when
-    /// it returns only flat fields. The module owns the name; the host only carries it into the
-    /// command catalog so a surface can pick a renderer without a central game list.</summary>
-    public string? PayloadType { get; set; }
-
     /// <summary>Whether help and completion list this command. A hidden command still routes and
     /// executes; it is omitted from ordinary help and suggestions, exactly like Respect's hidden
     /// command visibility.</summary>
     public CommandVisibility Visibility { get; set; } = CommandVisibility.Normal;
+}
+
+/// <summary>Declares the concrete type a command returns in its machine result payload. The host
+/// carries only <c>Type.Name</c> into the command catalog, so a surface can pick a renderer
+/// without a central game list, while the compiler keeps the declared name tied to the type.</summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false)]
+public sealed class PayloadAttribute : Attribute
+{
+    /// <summary>Declares <paramref name="payloadType"/> as this command's machine payload.</summary>
+    public PayloadAttribute(Type payloadType)
+    {
+        PayloadType = payloadType ?? throw new ArgumentNullException(nameof(payloadType));
+    }
+
+    /// <summary>The payload record type.</summary>
+    public Type PayloadType { get; }
 }
 
 /// <summary>How visible a command is in help and shell completion. Routing never changes: a

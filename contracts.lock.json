@@ -3,14 +3,14 @@
   "contracts": {
     "Re.Abi": {
       "state": "unstable",
-      "version": 19,
+      "version": 21,
       "file": "tests/Re.Abi.ApprovalTests/ApprovedApi/Re.Abi.txt",
-      "sha256": "328392be98f240c3d8f6aa7038ec1c0d6133ec80350269eb01602d7dbe25f2c6",
+      "sha256": "02087f316bc88eff1fac22f45b6ac19462b23f6acae3690cd458910e15c610e7",
       "lastDecision": {
-        "date": "2026-12-11",
-        "reason": "Add component migration overload to IPluginBuilder",
+        "date": "2026-12-12",
+        "reason": "Remove the legacy string PayloadType property; typed [Payload(typeof(...))] is now the only declaration",
         "adr": "",
-        "version": 19
+        "version": 21
       }
     },
     "Re.Kernel.Contracts": {

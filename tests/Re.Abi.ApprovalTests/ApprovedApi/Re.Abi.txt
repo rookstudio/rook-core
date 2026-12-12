@@ -15,7 +15,6 @@ namespace Re.Abi
         public string[]? Examples { get; set; }
         public Re.Abi.CommandExecution Execution { get; set; }
         public string Id { get; }
-        public string? PayloadType { get; set; }
         public string? Preflight { get; set; }
         public Re.Abi.Stability Stability { get; set; }
         public string? Summary { get; set; }
@@ -256,6 +255,12 @@ namespace Re.Abi
     public sealed class PassthroughAttribute : System.Attribute
     {
         public PassthroughAttribute() { }
+    }
+    [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple=false)]
+    public sealed class PayloadAttribute : System.Attribute
+    {
+        public PayloadAttribute(System.Type payloadType) { }
+        public System.Type PayloadType { get; }
     }
     public readonly struct PermissionId : System.IEquatable<Re.Abi.PermissionId>
     {
