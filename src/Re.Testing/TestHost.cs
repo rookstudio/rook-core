@@ -426,6 +426,8 @@ internal sealed class StubActivationContext : IActivationContext
     private readonly InMemoryJobs _jobs;
     private readonly InMemorySecretVault _secrets;
     private readonly HashSet<PermissionId> _granted;
+    private readonly HashSet<IPluginAttachment> _attachments =
+        new(ReferenceEqualityComparer.Instance);
 
     internal StubActivationContext(PluginId id, TrustLevel trust, ServiceProvider container,
         InMemoryStore store, InMemoryEvents events, InMemoryJobs jobs, InMemorySecretVault secrets,
@@ -458,6 +460,10 @@ internal sealed class StubActivationContext : IActivationContext
 
     internal void EndLifetime()
     {
+        foreach (var attachment in _attachments)
+            attachment.Suspend();
+        _attachments.Clear();
+
         try
         {
             _lifetime.Cancel();
@@ -509,6 +515,12 @@ internal sealed class StubActivationContext : IActivationContext
         var entry = new Contribution<object?>(contribution, Id, meta ?? new ContributionMeta());
         point.Contributions.Add(entry);
         return new RevokeDisposable(point.Contributions, entry);
+    }
+
+    public void Attach(IPluginAttachment attachment)
+    {
+        if (!Lifetime.IsCancellationRequested)
+            _attachments.Add(attachment);
     }
 
     // Denied unless granted, matching the real host; a stub that grants everything lets a plugin pass its tests and fail in front of a user.

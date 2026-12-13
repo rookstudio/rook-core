@@ -3,14 +3,14 @@
   "contracts": {
     "Re.Abi": {
       "state": "unstable",
-      "version": 21,
+      "version": 22,
       "file": "tests/Re.Abi.ApprovalTests/ApprovedApi/Re.Abi.txt",
-      "sha256": "6e619d91866d4e8d43180a23b324a090ffb32a51377cb0278a2789dc67a52f70",
+      "sha256": "aca1047d9eb3155bf763810fc7c3024a41eb933278f9d47af56726dc4b032dc2",
       "lastDecision": {
         "date": "2026-12-13",
-        "reason": "add loader-assigned ModuleOrigin, activation origin and contribution provenance metadata",
+        "reason": "add suspendable IPluginAttachment and IActivationContext.Attach for plugin-owned provider lifecycles",
         "adr": "",
-        "version": 21
+        "version": 22
       }
     },
     "Re.Kernel.Contracts": {

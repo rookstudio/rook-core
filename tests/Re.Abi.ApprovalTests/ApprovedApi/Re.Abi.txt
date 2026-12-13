@@ -127,6 +127,7 @@ namespace Re.Abi
         Re.Abi.IStore Store { get; }
         Re.Abi.TrustLevel Trust { get; }
         string Version { get; }
+        void Attach(Re.Abi.IPluginAttachment attachment);
         System.IDisposable Contribute<TContribution>(Re.Abi.ExtensionPointId id, TContribution contribution, Re.Abi.ContributionMeta? meta = null);
         Re.Abi.IExtensionPoint<TContribution> ExtensionPoint<TContribution>(Re.Abi.ExtensionPointId id);
         bool HasPermission(Re.Abi.PermissionId permission);
@@ -183,6 +184,12 @@ namespace Re.Abi
         System.Threading.Tasks.Task ActivateAsync(Re.Abi.IActivationContext context, System.Threading.CancellationToken ct);
         void Configure(Re.Abi.IPluginBuilder builder);
         System.Threading.Tasks.Task DeactivateAsync(System.Threading.CancellationToken ct);
+    }
+    public interface IPluginAttachment : System.IDisposable
+    {
+        bool IsSuspended { get; }
+        void Resume();
+        void Suspend();
     }
     public interface IPluginBuilder
     {

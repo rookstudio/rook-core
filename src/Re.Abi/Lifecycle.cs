@@ -17,6 +17,23 @@ public interface IPlugin
     Task DeactivateAsync(CancellationToken ct);
 }
 
+/// <summary>A contribution whose visibility follows the owning plugin's activation lifecycle.
+/// The host attaches it through <see cref="IActivationContext.Attach"/>: deactivation and a failed
+/// activation suspend it, the next successful activation resumes it. The host never disposes it —
+/// the owner keeps the handle until the owning module generation unloads. A stale handle (already
+/// disposed or replaced) ignores both calls.</summary>
+public interface IPluginAttachment : IDisposable
+{
+    /// <summary>Hides the contribution without discarding it. Idempotent; a stale handle no-ops.</summary>
+    void Suspend();
+
+    /// <summary>Restores a suspended contribution. Idempotent; a stale handle no-ops.</summary>
+    void Resume();
+
+    /// <summary>Whether the contribution is suspended. False for an active or stale handle.</summary>
+    bool IsSuspended { get; }
+}
+
 /// <summary>Accumulates what a plugin declares during <see cref="IPlugin.Configure"/>.</summary>
 public interface IPluginBuilder
 {
@@ -104,6 +121,16 @@ public interface IActivationContext
     /// <summary>Dynamic contribution; the returned handle revokes it when disposed.</summary>
     IDisposable Contribute<TContribution>(ExtensionPointId id, TContribution contribution,
                                           ContributionMeta? meta = null);
+
+    /// <summary>Attaches a contribution handle to this plugin's activation lifecycle. The host
+    /// suspends it when the plugin deactivates or fails activation and resumes it on the next
+    /// successful activation; disposal remains with the owner (for example a module generation
+    /// unload). Attaching when the plugin is not activating or active suspends the handle unless
+    /// another attached plugin still keeps it live. A host that does not track attachments ignores
+    /// the call; the real broker and the conformance test host implement it.</summary>
+    void Attach(IPluginAttachment attachment)
+    {
+    }
 
     /// <summary>Whether this plugin holds <paramref name="permission"/>. Advisory in v1.</summary>
     bool HasPermission(PermissionId permission);
