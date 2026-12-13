@@ -47,7 +47,8 @@ public enum WireMode
     /// <summary>In-process only; no serialization contract.</summary>
     InProcessOnly,
 
-    /// <summary>Must be serializable (wire-safe records).</summary>
+    /// <summary>Must be resolvable from static declarations; runtime contributions are refused
+    /// because a value created in-process has no wire representation.</summary>
     Serializable
 }
 
