@@ -1,5 +1,10 @@
 # SDK canon: the locked surfaces and the rules that keep them controlled
 
+Status: current · Owner: rook-core · Canonical for: locked surfaces and contract decisions
+Read next: versioning.md
+
+Current host contract: `ModuleContract.Version = 3`; see [versioning.md](versioning.md).
+
 **The operative copy, versioned with the code.** This repository is the SDK: everything a plugin
 author compiles against, and nothing else. The ADRs and this document are the canonical record;
 historical paths such as `launcher/` and `launcher-core/` in ADRs predate the repository split.
@@ -47,73 +52,34 @@ suite.
 
 ## ADRs
 
-- **0001** — a second contract package for the convergence mechanics (amended: budgets count nested types).
-- **0002** — the carrier rule, and the ten types it admitted.
-- **0003** — carriers that asked for a slot and were refused.
-- **0004** — contributed code contributes a schema; surfaces render.
-- **0005** — cross-game reach comes from verbs, never from a shared noun.
-- **0006** — numeric type budgets are dropped; semantic locks stay.
-- **0007** — launch hands one process boundary to contributed code.
-- **0008** — derived trees are one promised effect, with the recipe in durable evidence.
+| ADR | Decision |
+|---|---|
+| [0001](adr/0001-second-contract-package-for-convergence.md) | A second contract package for the convergence mechanics. |
+| [0002](adr/0002-the-carrier-rule.md) | The carrier rule and the ten types it admitted. |
+| [0003](adr/0003-refused-carriers.md) | Carriers that asked for a slot and were refused. |
+| [0004](adr/0004-presentation-schemas-not-renderers.md) | Contributed code contributes a schema; surfaces render. |
+| [0005](adr/0005-verb-vocabulary-not-noun-contracts.md) | Cross-game reach comes from verbs, never from a shared noun. |
+| [0006](adr/0006-no-numeric-type-budget.md) | Numeric type budgets are dropped; semantic locks stay. |
+| [0007](adr/0007-launch-is-a-handoff-of-trust.md) | Launch hands one process boundary to contributed code. |
+| [0008](adr/0008-derived-trees-are-one-promised-effect.md) | Derived trees are one promised effect, with durable evidence. |
+| [0009](adr/0009-completion-candidates-carry-a-description.md) | A completion candidate carries a description. |
 
 An ADR is not rewritten when reality moves past it; it gets a dated amendment note.
 
 ## Amendments
 
-> **2026-12-04. The module host contract is version 2; no kernel carrier changed.**
-> `ModuleContract.Version` is 2. `Re.Module.Contracts` / `Re.Module.Sdk` packages are version
-> `1.0.0` with assembly version `2.0.0.0`; package version and host API generation are different
-> numbers. The change is the app-side contribution model: one `IGameStatus` per game
-> through `AddGame`, a game-neutral `LauncherInstanceView` with a `Facts` dictionary, a typed
-> `LaunchRefusal` on the launch result, and the seeded `IPlatformEnvironment`, `IProcessQuery`,
-> `IJavaRuntimeProbe` and `TimeProvider` services. Rebuilt modules declare `minHostApi: 2`. The
-> loader reads the module's `Re.Module.Contracts` PE reference and refuses another major before
-> load, then checks the assembly stamp exactly. The locked kernel carriers, their approval locks
-> and the carrier/domain-word rules are unchanged.
+History is a pointer, not a second spec. The operative text above is current.
 
-> **2026-11-29. `Re.Vocab.Core` gains a review-only approval lock.** The package had no lock on the
-> grounds that it grows by publishing. That stays true for `AspectId` values; the exported surface
-> is now held by `tests/Re.Vocab.Core.ApprovalTests`, so a change is a reviewed commit rather than a
-> side effect. No domain-word grep applies: the package's exported verbs are exactly the words that
-> rule keeps out of the kernel. Compatibility of the module host contract (`ModuleContract.Version`,
-> `minHostApi`) is recorded in [versioning.md](versioning.md).
-
-> **2026-09-07. Launch selections are vocabulary input, not kernel carriers.**
-> `LaunchRequest` carries an optional, non-secret identity from a surface to the selected
-> `ILaunchable`. The ecosystem alone validates and interprets it before its engine produces a
-> `ProcessSpec`; the kernel process boundary therefore gains no account or identity field.
-> Architecture: ADR 0007 amendment.
-
-> **2026-09-07. Archive projection adds no locked carrier.** One application executor recognizes
-> an opaque payload schema and a derivation promise over ordinary `fs` effects. `StepEnvelope`,
-> `Effect`, `Payload` and the expected-fingerprint map already carry the complete request; archive
-> recipes therefore do not belong in `Re.Kernel.Contracts`. The carrier and domain-word locks are
-> unchanged.
-
-> **2026-09-07. Process execution is now a third capability-gated effect family.**
-> `ProcessSpec`, `ProcessOutcome`, `ProcessOwnership`, and `IProcessStarter` bring
-> `Re.Kernel.Contracts` to 14 exported types. Their admission is ADR 0007: an ecosystem keeps its
-> complete launch pipeline but can reach the operating system only through a single-use starter
-> bound to one approved, journalled `proc` effect. The new carriers have explicit wire round-trips;
-> secret values are not carrier fields.
-
-> **2026-09-05. The numeric type budgets are gone (ADR 0006).** `Re.Abi`'s 45 and
-> `Re.Kernel.Contracts`'s 15 are deleted along with their probes and `ApiLock.FitsBudget`. A budget
-> three types from its limit stops the next mechanism rather than a bad type, and it had no
-> consumer. What remains is what shaped the packages anyway: the approved API file, the domain-word
-> grep, closed enums, the wire round-trip. Growth now costs an ADR, not a constant.
-
-> **2026-09-04. No out-of-process executor exists.** `StepEnvelopeSurvivesTheWire`,
-> `QuestionSurvivesTheWire` and `DiagnosticSurvivesTheWire` are justified by a step reaching a
-> sandbox in another process — nothing in either repository starts one, and the only
-> `Process.Start` in the kernel is the reflink probe. The locks stay: a carrier that cannot survive
-> serialization would have to be redesigned after it was locked. They are **anticipatory**.
-
-> **2026-09-04. Two registries of "what ecosystems exist" coexist.** `Re.Contracts.Games` contributes
-> `GameDefinition` to `re.games/definitions` (used by `rl game`), while ADR 0005's
-> `SubjectKindDeclaration` is contributed to the vocabulary's own point. The second is the one
-> third-party plugins bind through; the first still serves the CLI's game context. One must
-> eventually absorb the other.
+| Date | Change |
+|---|---|
+| 2026-12-04 | Host contract moved to 2; superseded by 3. |
+| 2026-11-29 | `Re.Vocab.Core` gained a review-only approval lock. |
+| 2026-09-07 | Launch selections are vocabulary input, not kernel carriers (ADR 0007). |
+| 2026-09-07 | Archive projection adds no locked carrier. |
+| 2026-09-07 | Process execution became a third capability-gated effect family (ADR 0007). |
+| 2026-09-05 | Numeric type budgets removed (ADR 0006). |
+| 2026-09-04 | Wire-round-trip locks kept for an out-of-process executor that does not exist yet. |
+| 2026-09-04 | Two ecosystem registries coexist; `Re.Contracts.Games` and the vocabulary point. |
 
 ## The gate
 

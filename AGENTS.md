@@ -89,8 +89,14 @@ Rules:
   rulebook.
 - `docs/canon.md` — the operative canon: frozen surfaces and their locks, the carrier rule
   and the domain-word rule, the ADR index, dated amendments.
+- `docs/versioning.md` — the only canonical source for `ModuleContract.Version`, `minHostApi` and
+  package versions. Do not repeat those numbers in READMEs or skills.
 - `docs/adr/` — one ADR per decision, including the refusals. An ADR is never rewritten; it gets a
   dated amendment note.
+
+Docs rules: link, do not copy; READMEs describe the present, history goes to ADRs; keep entry docs
+within the budgets in the root `AGENTS.md`. `rook/workspace/check-docs.py` enforces links and ADR
+coverage.
 
 The slice narrative is the git history, not a file. What survives a slice is a canon amendment, an
 ADR, or a test.
