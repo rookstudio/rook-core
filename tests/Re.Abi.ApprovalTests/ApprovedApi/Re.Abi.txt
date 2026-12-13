@@ -102,6 +102,13 @@ namespace Re.Abi
         public Re.Abi.Ordering Ordering { get; init; }
         public Re.Abi.WireMode Wire { get; init; }
     }
+    public enum ExtensionPointStatus
+    {
+        Ready = 0,
+        Conflicted = 1,
+        DeniedByTrust = 2,
+        Misconfigured = 3,
+    }
     public interface IActivationContext
     {
         System.Collections.Generic.IReadOnlyList<Re.Abi.ContributionStatus> Diagnostics { get; }
@@ -118,6 +125,7 @@ namespace Re.Abi
         System.IDisposable Contribute<TContribution>(Re.Abi.ExtensionPointId id, TContribution contribution, Re.Abi.ContributionMeta? meta = null);
         Re.Abi.IExtensionPoint<TContribution> ExtensionPoint<TContribution>(Re.Abi.ExtensionPointId id);
         bool HasPermission(Re.Abi.PermissionId permission);
+        bool TryExtensionPoint<TContribution>(Re.Abi.ExtensionPointId id, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Re.Abi.IExtensionPoint<TContribution>? point);
     }
     public interface ICommand<TIn, TOut>
     {
@@ -143,6 +151,8 @@ namespace Re.Abi
     {
         System.Collections.Generic.IReadOnlyList<Re.Abi.Contribution<TContribution>> Contributions { get; }
         Re.Abi.ExtensionPointId Id { get; }
+        Re.Abi.ExtensionPointStatus Status { get; }
+        System.Collections.Generic.IReadOnlyList<Re.Abi.ContributionStatus> Verdicts { get; }
         bool TryGetSingle(out Re.Abi.Contribution<TContribution>? only);
     }
     public interface IImport<TService>

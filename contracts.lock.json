@@ -5,10 +5,10 @@
       "state": "unstable",
       "version": 21,
       "file": "tests/Re.Abi.ApprovalTests/ApprovedApi/Re.Abi.txt",
-      "sha256": "02087f316bc88eff1fac22f45b6ac19462b23f6acae3690cd458910e15c610e7",
+      "sha256": "87eab13cec14c712213215a4acb67413d05cb1df3820c242c3a723b61a0a4244",
       "lastDecision": {
-        "date": "2026-12-12",
-        "reason": "Remove the legacy string PayloadType property; typed [Payload(typeof(...))] is now the only declaration",
+        "date": "2026-12-13",
+        "reason": "Add point-level status/verdicts and optional activation-context lookup for the DRG provider pilot",
         "adr": "",
         "version": 21
       }

@@ -58,6 +58,23 @@ public sealed record ContributionMeta(int Priority = 0, string? Description = nu
 public sealed record Contribution<TContribution>(
     TContribution Value, PluginId Source, ContributionMeta Meta);
 
+/// <summary>The point-level outcome after trust and conflict policy, so a consumer can tell an
+/// absent provider from a refused one without parsing a reason string.</summary>
+public enum ExtensionPointStatus
+{
+    /// <summary>The point resolved; zero contributions is a valid empty state.</summary>
+    Ready,
+
+    /// <summary>Several candidates competed for a single slot and the policy honored none.</summary>
+    Conflicted,
+
+    /// <summary>At least one candidate was below the point's minimum trust.</summary>
+    DeniedByTrust,
+
+    /// <summary>At least one candidate had the wrong contribution type or another declaration error.</summary>
+    Misconfigured
+}
+
 /// <summary>Live, resolved view of a single extension point.</summary>
 public interface IExtensionPoint<TContribution>
 {
@@ -66,6 +83,13 @@ public interface IExtensionPoint<TContribution>
 
     /// <summary>Already filtered by trust and ordered by the point's policy.</summary>
     IReadOnlyList<Contribution<TContribution>> Contributions { get; }
+
+    /// <summary>The point-level outcome after trust and conflict policy.</summary>
+    ExtensionPointStatus Status => ExtensionPointStatus.Ready;
+
+    /// <summary>Every verdict the broker recorded for this point in the current resolution,
+    /// including refused candidates. Empty on implementations that do not track verdicts.</summary>
+    IReadOnlyList<ContributionStatus> Verdicts => [];
 
     /// <summary>For <see cref="Cardinality.One"/>. False if empty or the conflict is unresolved.</summary>
     bool TryGetSingle(out Contribution<TContribution>? only);

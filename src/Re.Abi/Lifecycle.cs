@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 
 namespace Re.Abi;
@@ -86,6 +87,15 @@ public interface IActivationContext
 
     /// <summary>Resolves a live view of an extension point.</summary>
     IExtensionPoint<TContribution> ExtensionPoint<TContribution>(ExtensionPointId id);
+
+    /// <summary>Resolves a live view when the point exists, without treating absence as an
+    /// exception. A consumer that needs an optional owner uses this during activation.</summary>
+    bool TryExtensionPoint<TContribution>(
+        ExtensionPointId id, [NotNullWhen(true)] out IExtensionPoint<TContribution>? point)
+    {
+        point = null;
+        return false;
+    }
 
     /// <summary>Dynamic contribution; the returned handle revokes it when disposed.</summary>
     IDisposable Contribute<TContribution>(ExtensionPointId id, TContribution contribution,
