@@ -5,10 +5,10 @@
       "state": "unstable",
       "version": 21,
       "file": "tests/Re.Abi.ApprovalTests/ApprovedApi/Re.Abi.txt",
-      "sha256": "87eab13cec14c712213215a4acb67413d05cb1df3820c242c3a723b61a0a4244",
+      "sha256": "6e619d91866d4e8d43180a23b324a090ffb32a51377cb0278a2789dc67a52f70",
       "lastDecision": {
         "date": "2026-12-13",
-        "reason": "Add point-level status/verdicts and optional activation-context lookup for the DRG provider pilot",
+        "reason": "add loader-assigned ModuleOrigin, activation origin and contribution provenance metadata",
         "adr": "",
         "version": 21
       }

@@ -61,8 +61,12 @@ namespace Re.Abi
     public sealed class ContributionStatus : System.IEquatable<Re.Abi.ContributionStatus>
     {
         public ContributionStatus(Re.Abi.ExtensionPointId Point, Re.Abi.PluginId Source, Re.Abi.ContributionVerdict Verdict, string? Reason) { }
+        public string? ContributionId { get; init; }
+        public string? ModuleId { get; init; }
+        public string? ModuleVersion { get; init; }
         public Re.Abi.ExtensionPointId Point { get; init; }
         public string? Reason { get; init; }
+        public string? ReasonCode { get; init; }
         public Re.Abi.PluginId Source { get; init; }
         public Re.Abi.ContributionVerdict Verdict { get; init; }
     }
@@ -117,6 +121,7 @@ namespace Re.Abi
         Re.Abi.IJobs Jobs { get; }
         System.Threading.CancellationToken Lifetime { get; }
         Microsoft.Extensions.Logging.ILogger Log { get; }
+        Re.Abi.ModuleOrigin? Origin { get; }
         Re.Abi.ISecretVault Secrets { get; }
         System.IServiceProvider Services { get; }
         Re.Abi.IStore Store { get; }
@@ -249,6 +254,16 @@ namespace Re.Abi
         public double? Fraction { get; init; }
         public string? Stage { get; init; }
         public long? Total { get; init; }
+    }
+    public sealed class ModuleOrigin : System.IEquatable<Re.Abi.ModuleOrigin>
+    {
+        public ModuleOrigin(string ModuleId, string ManifestVersion, int SchemaVersion, string GenerationId, string? SnapshotPath, string Verification) { }
+        public string GenerationId { get; init; }
+        public string ManifestVersion { get; init; }
+        public string ModuleId { get; init; }
+        public int SchemaVersion { get; init; }
+        public string? SnapshotPath { get; init; }
+        public string Verification { get; init; }
     }
     public enum OnConflict
     {

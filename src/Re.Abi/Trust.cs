@@ -38,4 +38,18 @@ public enum ContributionVerdict
 /// <summary>Diagnostic verdict for one contribution of one plugin; basis for <c>rl plugin list</c>
 /// and <c>rl doctor</c>.</summary>
 public sealed record ContributionStatus(
-    ExtensionPointId Point, PluginId Source, ContributionVerdict Verdict, string? Reason);
+    ExtensionPointId Point, PluginId Source, ContributionVerdict Verdict, string? Reason)
+{
+    /// <summary>The module manifest id, when the broker received a loader origin.</summary>
+    public string? ModuleId { get; init; }
+
+    /// <summary>The module manifest version, when the broker received a loader origin.</summary>
+    public string? ModuleVersion { get; init; }
+
+    /// <summary>Broker-assigned identity for this verdict, stable only for one recorded status.</summary>
+    public string? ContributionId { get; init; }
+
+    /// <summary>A stable machine-readable reason token; <see cref="Reason"/> remains the prose
+    /// detail and may carry source-specific text.</summary>
+    public string? ReasonCode { get; init; }
+}

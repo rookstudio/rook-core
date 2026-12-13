@@ -6,3 +6,6 @@
 
 IActivationContext.Version   # plugin manifest version (design §4.2)
 ComponentAttribute.Version   # component schema version (design §4.7)
+ModuleOrigin.ManifestVersion   # loader provenance, not a game/loader domain concept
+ModuleOrigin.SchemaVersion     # manifest schema, not a game/loader domain concept
+ContributionStatus.ModuleVersion # diagnostic provenance, not a game/loader domain concept

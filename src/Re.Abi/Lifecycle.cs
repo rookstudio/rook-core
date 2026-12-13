@@ -58,6 +58,10 @@ public interface IActivationContext
     /// <summary>This plugin's identity.</summary>
     PluginId Id { get; }
 
+    /// <summary>Loader-assigned module provenance, or null when the plugin was registered by the
+    /// host or a test without a module manifest.</summary>
+    ModuleOrigin? Origin => null;
+
     /// <summary>This plugin assembly's version.</summary>
     string Version { get; }
 
