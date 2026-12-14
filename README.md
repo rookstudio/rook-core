@@ -62,8 +62,8 @@ that version; a later release changes it deliberately. The number is a package r
 that the platform ABI is frozen.
 
 The module host contract lives in the app repository's `Re.Module.Contracts` / `Re.Module.Sdk`
-packages. Those packages are version `0.1.0-pre` with assembly version `3.0.0.0`; the host API
-generation is `ModuleContract.Version = 3`, and rebuilt modules declare `"minHostApi": 3`. Package
+packages. Those packages are version `0.1.0-pre` with assembly version `4.0.0.0`; the host API
+generation is `ModuleContract.Version = 4`, and rebuilt modules declare `"minHostApi": 4`. Package
 version and host API generation are different numbers on purpose. The rule, including the pre-load
 PE reference check and the post-load assembly stamp, is in [docs/versioning.md](docs/versioning.md).
 

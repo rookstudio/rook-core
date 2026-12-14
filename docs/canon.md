@@ -3,7 +3,7 @@
 Status: current · Owner: rook-core · Canonical for: locked surfaces and contract decisions
 Read next: versioning.md
 
-Current host contract: `ModuleContract.Version = 3`; see [versioning.md](versioning.md).
+Current host contract: `ModuleContract.Version = 4`; see [versioning.md](versioning.md).
 
 **The operative copy, versioned with the code.** This repository is the SDK: everything a plugin
 author compiles against, and nothing else. The ADRs and this document are the canonical record;
