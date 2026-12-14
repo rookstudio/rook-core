@@ -53,7 +53,9 @@ work too — the gate is what a push is judged by.
 
 Requirements: the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (`global.json`
 pins `10.0.100` with `rollForward: latestFeature`). `Re.Testing` is for test hosts; every other
-package is net10.0-only and stays that way.
+package is net10.0-only and stays that way. The `gate` job checks out nothing beside this
+repository. The separate `workspace` job builds downstream consumers; its conductor materializes
+external libraries from `workspace.json` only for that build.
 
 ## Versioning
 
